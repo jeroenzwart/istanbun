@@ -1,6 +1,8 @@
 import type { Bunfig, Istanbun } from '@@types/Istanbun'
 import IstanbunError from '@/Errors/IstanbunError'
 
+const COVERAGE_DIRECTORY_FLAG: string = '--coverage-dir'
+
 export default class CoveragePlan {
   /** Reporter names after applying CLI → [istanbun] → default precedence. */
   public readonly reporters: string[]
@@ -32,6 +34,7 @@ export default class CoveragePlan {
    * @param {Istanbun.Options} options The caller's options.
    *
    * @throws {IstanbunError} INVALID_REPORTER_LIST when the reporter list is empty.
+   * @throws {IstanbunError} COVERAGE_DIRECTORY_ARGUMENT when bun test gets --coverage-dir.
    * @throws {IstanbunError} LCOV_REPORTER_NOT_CONFIGURED when bunfig pins reporters without lcov.
    *
    * @public
@@ -46,7 +49,38 @@ export default class CoveragePlan {
       options.outputDirectory ?? bunfig.istanbun.outputDir ?? bunfig.test.coverageDir ?? 'coverage'
     this.reporterOptions = options.reporterOptions ?? bunfig.istanbun.reporterOptions ?? {}
     this.lcovDirectory = bunfig.test.coverageDir
-    this.bunTestFlags = this.resolveBunTestFlags(bunfig.test, options.lcovPath === undefined)
+
+    const willRunBunTest: boolean = options.lcovPath === undefined
+    if (willRunBunTest === true) {
+      this.rejectCoverageDirectoryArgument(options.bunTestArguments ?? [])
+    }
+    this.bunTestFlags = this.resolveBunTestFlags(bunfig.test, willRunBunTest)
+  }
+
+  /**
+   * The last --coverage-dir wins in Bun, so one in the arguments for `bun test` would send
+   * lcov.info to a directory istanbun does not read.
+   *
+   * @param {string[]} bunTestArguments The arguments passed through to `bun test`.
+   *
+   * @throws {IstanbunError} COVERAGE_DIRECTORY_ARGUMENT
+   *
+   * @private
+   */
+  private rejectCoverageDirectoryArgument(bunTestArguments: string[]): void {
+    const hasCoverageDirectory: boolean = bunTestArguments.some(
+      (argument: string): boolean =>
+        argument === COVERAGE_DIRECTORY_FLAG || argument.startsWith(`${COVERAGE_DIRECTORY_FLAG}=`),
+    )
+    if (hasCoverageDirectory === false) {
+      return
+    }
+
+    throw new IstanbunError(
+      'COVERAGE_DIRECTORY_ARGUMENT',
+      'bun test cannot get --coverage-dir through istanbun, because istanbun decides where lcov.info is written',
+      'Use --output-dir for the report directory, or set [test].coverageDir in bunfig.toml.',
+    )
   }
 
   /**

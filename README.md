@@ -58,10 +58,14 @@ bunx istanbun --reporter text -- --reporter junit --reporter-outfile junit.xml
 bunx istanbun -- -- --reporter junit --reporter-outfile junit.xml
 ```
 
+`--coverage-dir` cannot be passed to `bun test` this way: istanbun decides where `lcov.info`
+is written. Use `--output-dir` for the report directory, or set `[test].coverageDir` in
+`bunfig.toml`.
+
 The exit code is the exit code of `bun test`, so a failing suite still fails your CI. With
 `--lcov` the exit code is `0`. An istanbun flag without its value, an unknown reporter,
-`--watch` combined with `--lcov`, a missing `--lcov` file or a `bunfig.toml` that cannot
-produce lcov output exit with `2` before any test runs. When a run loads no source
+`--watch` combined with `--lcov`, a missing `--lcov` file, a `--coverage-dir` argument or a
+`bunfig.toml` that cannot produce lcov output exit with `2` before any test runs. When a run loads no source
 file at all, Bun writes no coverage; istanbun then prints a notice, writes no reports and still
 returns the exit code of `bun test`.
 

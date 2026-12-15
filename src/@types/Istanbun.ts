@@ -86,6 +86,7 @@ export namespace Cli {
 }
 
 export type IstanbunErrorCode =
+  | 'COVERAGE_DIRECTORY_ARGUMENT'
   | 'INVALID_BUNFIG'
   | 'INVALID_LCOV'
   | 'INVALID_REPORTER'

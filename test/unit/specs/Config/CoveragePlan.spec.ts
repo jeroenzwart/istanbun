@@ -88,6 +88,19 @@ describe('@/Config/CoveragePlan', (): void => {
     expect(plan.bunTestFlags).toEqual(['--coverage'])
   })
 
+  it.each([['--coverage-dir=mine'], ['--coverage-dir']])(
+    'should throw COVERAGE_DIRECTORY_ARGUMENT when bun test gets %s',
+    (argument: string): void => {
+      // Act
+      const create: () => CoveragePlan = (): CoveragePlan =>
+        CoveragePlan.create(EMPTY_BUNFIG, { bunTestArguments: ['--bail', argument, 'mine'] })
+
+      // Assert
+      expect(create).toThrow(IstanbunError)
+      expect(create).toThrow('--coverage-dir')
+    },
+  )
+
   it('should throw INVALID_REPORTER_LIST for an empty reporter list', (): void => {
     expect((): CoveragePlan => CoveragePlan.create(EMPTY_BUNFIG, { reporters: [] })).toThrow(
       'At least one reporter is required',
