@@ -33,20 +33,23 @@ describe('@/Runner/LcovWatcher', (): void => {
   let directory: TemporaryDirectory
   let watcher: LcovWatcher
   let reportedPaths: string[]
+  let reportFinished: Promise<void>
 
   beforeEach(async (): Promise<void> => {
     directory = TemporaryDirectory.create()
     reportedPaths = []
+    reportFinished = Promise.resolve()
     watcher = LcovWatcher.create(directory.path, async (lcovPath: string): Promise<void> => {
       reportedPaths.push(lcovPath)
+      await reportFinished
     })
     watcher.start()
     await Bun.sleep(ARM_MILLISECONDS)
   })
 
-  afterEach((): void => {
+  afterEach(async (): Promise<void> => {
     mock.restore()
-    watcher.stop()
+    await watcher.stop()
     directory.remove()
   })
 
@@ -77,12 +80,30 @@ describe('@/Runner/LcovWatcher', (): void => {
     // Act
     directory.write('lcov.info', 'content')
     await waitUntil((): boolean => setTimeoutSpy.mock.calls.length > 0)
-    const wasPending: boolean = watcher.stop()
+    const wasPending: boolean = await watcher.stop()
     await Bun.sleep(SETTLE_MILLISECONDS)
 
     // Assert
     expect(wasPending).toBe(true)
     expect(reportedPaths).toEqual([])
-    expect(watcher.stop()).toBe(false)
+    expect(await watcher.stop()).toBe(false)
+  })
+
+  it('should start the next report only after the running one has finished', async (): Promise<void> => {
+    // Arrange
+    const running: PromiseWithResolvers<void> = Promise.withResolvers<void>()
+    reportFinished = running.promise
+
+    // Act
+    directory.write('lcov.info', 'first')
+    await waitUntil((): boolean => reportedPaths.length === 1)
+    directory.write('lcov.info', 'second')
+    await Bun.sleep(SETTLE_MILLISECONDS)
+    const reportsWhileRunning: number = reportedPaths.length
+    running.resolve()
+    await waitUntil((): boolean => reportedPaths.length === 2)
+
+    // Assert
+    expect(reportsWhileRunning).toBe(1)
   })
 })

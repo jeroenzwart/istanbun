@@ -150,14 +150,14 @@ export default class BunTestRunner {
     try {
       const exitCode: number = await this.spawn([...context.bunTestArguments, '--watch'], context)
         .exited
-      const wasPending: boolean = watcher.stop()
+      const wasPending: boolean = await watcher.stop()
       if (wasPending === true && existsSync(context.lcovPath) === true) {
         await context.onLcovWritten(context.lcovPath)
       }
 
       return exitCode
     } finally {
-      watcher.stop()
+      await watcher.stop()
     }
   }
 

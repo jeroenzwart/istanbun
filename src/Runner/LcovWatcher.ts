@@ -10,6 +10,7 @@ export default class LcovWatcher {
   private readonly onLcovWritten: Istanbun.LcovListener
   private watcher: FSWatcher | undefined = undefined
   private timer: ReturnType<typeof setTimeout> | undefined = undefined
+  private reports: Promise<void> = Promise.resolve()
 
   /**
    * Watch a directory for rewrites of lcov.info.
@@ -52,11 +53,12 @@ export default class LcovWatcher {
   }
 
   /**
-   * Stop watching. Returns true when a debounced report was still pending.
+   * Stop watching and wait for a running report. Resolves to true when a debounced report was
+   * still pending.
    *
    * @public
    */
-  public stop(): boolean {
+  public async stop(): Promise<boolean> {
     this.watcher?.close()
     this.watcher = undefined
 
@@ -65,6 +67,7 @@ export default class LcovWatcher {
       clearTimeout(this.timer)
       this.timer = undefined
     }
+    await this.reports
 
     return wasPending
   }
@@ -80,13 +83,21 @@ export default class LcovWatcher {
     }
     this.timer = setTimeout((): void => {
       this.timer = undefined
-      // ponytail: reports take milliseconds and reruns take longer, so overlapping cycles are not serialised.
-      void this.onLcovWritten(join(this.directory, LCOV_FILE_NAME)).catch(
-        (error: unknown): void => {
-          const message: string = error instanceof Error ? error.message : String(error)
-          process.stderr.write(`istanbun: ${message}\n`)
-        },
-      )
+      this.reports = this.reports.then((): Promise<void> => this.report())
     }, DEBOUNCE_MILLISECONDS)
+  }
+
+  /**
+   * Call the listener; a failing report is written to stderr so the watch run continues.
+   *
+   * @private
+   */
+  private async report(): Promise<void> {
+    try {
+      await this.onLcovWritten(join(this.directory, LCOV_FILE_NAME))
+    } catch (error) {
+      const message: string = error instanceof Error ? error.message : String(error)
+      process.stderr.write(`istanbun: ${message}\n`)
+    }
   }
 }
