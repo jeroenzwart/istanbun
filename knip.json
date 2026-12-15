@@ -1,5 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": ["src/index.ts", "bin/istanbun.ts"],
   "project": ["src/**/*"],
   "tags": ["-lintignore"],
   "ignoreDependencies": ["@socketsecurity/bun-security-scanner"]
