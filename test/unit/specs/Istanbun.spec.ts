@@ -4,7 +4,7 @@ import Istanbun from '@/Istanbun'
 import { FIXTURE_PROJECT_DIRECTORY, lcovFixturePath } from '#test/helpers/Fixtures'
 import TemporaryDirectory from '#test/helpers/TemporaryDirectory'
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
-import type { CoverageMap } from 'istanbul-lib-coverage'
+import type { CoverageMap, FileCoverage } from 'istanbul-lib-coverage'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -39,6 +39,22 @@ describe('@/Istanbun', (): void => {
     expect(result.coverageMap.files()).toEqual([join(directory.path, 'src/math.ts')])
     expect(reportedMaps).toEqual([result.coverageMap])
     expect(existsSync(join(directory.path, 'coverage', 'coverage-final.json'))).toBe(true)
+  })
+
+  it('should merge several lcov files into one coverage map', async (): Promise<void> => {
+    // Act
+    const result: IstanbunTypes.Result = await Istanbun.create({
+      workingDirectory: directory.path,
+      lcovPath: [lcovFixturePath('bun.lcov'), lcovFixturePath('bun-shard.lcov')],
+      reporters: ['json'],
+    }).run()
+
+    // Assert
+    const math: FileCoverage = result.coverageMap.fileCoverageFor(
+      join(directory.path, 'src/math.ts'),
+    )
+    expect(result.coverageMap.files()).toHaveLength(2)
+    expect(math.getLineCoverage()).toMatchObject({ 1: 17, 4: 2, 11: 0, 12: 3 })
   })
 
   it('should take reporters and the output directory from bunfig.toml', async (): Promise<void> => {

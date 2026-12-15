@@ -9,14 +9,15 @@ Runs "bun test --coverage" and renders the coverage with Istanbul reporters. Arg
 are not istanbun options are passed to bun test; everything after -- is passed verbatim.
 
 Options:
-  --reporter <name>     istanbul-reports reporter, repeatable (default: text, or [istanbun].reporters)
+  --reporter <name>     reporter name, package or module path, repeatable (default: text, or bunfig)
   --output-dir <path>   directory for file-based reporters (default: coverage, or bunfig)
-  --lcov <path>         convert an existing lcov file instead of running bun test
+  --lcov <path>         convert existing lcov files instead of running bun test, repeatable
   --watch               run "bun test --watch" and re-render after every rerun
   --help                show this help
 
 Reporters: clover, cobertura, html, html-spa, json, json-summary, lcov, lcovonly,
-teamcity, text, text-lcov, text-summary.
+teamcity, text, text-lcov, text-summary, or an installed package or a path to a module
+that exports an istanbul-lib-report reporter class.
 `
 
 export default class IstanbunCommand {

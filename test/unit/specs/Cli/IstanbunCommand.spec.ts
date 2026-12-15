@@ -74,6 +74,8 @@ describe('@/Cli/IstanbunCommand', (): void => {
 
     // Assert
     expect(exitCode).toBe(2)
-    expect(written(stderr)).toContain('istanbun: Unknown reporter "nope"\n  hint: Valid names:')
+    expect(written(stderr)).toContain(
+      'istanbun: Unknown reporter "nope"\n  hint: Use a built-in reporter',
+    )
   })
 })

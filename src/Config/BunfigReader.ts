@@ -1,4 +1,4 @@
-import type { Bunfig } from '@@types/Istanbun'
+import type { Bunfig, Istanbun } from '@@types/Istanbun'
 import IstanbunError from '@/Errors/IstanbunError'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -33,6 +33,7 @@ export default class BunfigReader {
       istanbun: {
         reporters: this.readStringList(istanbun, 'reporters'),
         outputDir: this.readString(istanbun, 'outputDir'),
+        reporterOptions: this.readReporterOptions(istanbun),
       },
     }
   }
@@ -72,6 +73,28 @@ export default class BunfigReader {
     }
 
     return value as Table
+  }
+
+  /**
+   * Read `[istanbun.reporterOptions.<reporter>]` tables; entries that are not tables are ignored.
+   *
+   * @param {Table} istanbun The [istanbun] table.
+   *
+   * @private
+   */
+  private readReporterOptions(istanbun: Table): Istanbun.ReporterOptions | undefined {
+    if (istanbun.reporterOptions === undefined) {
+      return undefined
+    }
+
+    const reporterOptions: Istanbun.ReporterOptions = {}
+    for (const [reporter, value] of Object.entries(this.readTable(istanbun, 'reporterOptions'))) {
+      if (typeof value === 'object' && value !== null && Array.isArray(value) === false) {
+        reporterOptions[reporter] = value as Table
+      }
+    }
+
+    return reporterOptions
   }
 
   /**

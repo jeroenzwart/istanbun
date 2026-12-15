@@ -76,4 +76,12 @@ describe('@/Cli/ArgumentParser', (): void => {
     // Assert
     expect(parse).toThrow(expect.objectContaining({ code: 'ERR_PARSE_ARGS_INVALID_OPTION_VALUE' }))
   })
+
+  it('should collect a repeated --lcov into a list', (): void => {
+    // Act
+    const parsed: Cli.Arguments = ArgumentParser.parse(['--lcov', 'a.info', '--lcov=b.info'])
+
+    // Assert
+    expect(parsed.values.lcov).toEqual(['a.info', 'b.info'])
+  })
 })

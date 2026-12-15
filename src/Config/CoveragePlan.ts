@@ -6,6 +6,8 @@ export default class CoveragePlan {
   public readonly reporters: string[]
   /** Output directory (relative to the working directory) after precedence. */
   public readonly outputDirectory: string
+  /** Options per reporter name after options → [istanbun.reporterOptions] precedence. */
+  public readonly reporterOptions: Istanbun.ReporterOptions
   /** Flags to add to `bun test`, without `--coverage-dir` (the runner adds it when needed). */
   public readonly bunTestFlags: string[]
   /** Where Bun will write lcov.info, or undefined when the runner must create a temporary directory. */
@@ -42,6 +44,7 @@ export default class CoveragePlan {
 
     this.outputDirectory =
       options.outputDirectory ?? bunfig.istanbun.outputDir ?? bunfig.test.coverageDir ?? 'coverage'
+    this.reporterOptions = options.reporterOptions ?? bunfig.istanbun.reporterOptions ?? {}
     this.lcovDirectory = bunfig.test.coverageDir
     this.bunTestFlags = this.resolveBunTestFlags(bunfig.test, options.lcovPath === undefined)
   }

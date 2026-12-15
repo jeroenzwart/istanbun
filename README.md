@@ -31,14 +31,16 @@ bunx istanbun --reporter cobertura --output-dir reports/coverage
 bunx istanbun test/unit --bail                      # non-istanbun arguments go to bun test
 bunx istanbun --reporter html -- --bail             # everything after -- goes to bun test
 bunx istanbun --lcov coverage/lcov.info --reporter json   # convert an existing lcov file
+bunx istanbun --lcov shard-1.info --lcov shard-2.info     # merge several lcov files into one report
+bunx istanbun --reporter ./reporters/markdown.ts          # a custom reporter module
 bunx istanbun --watch --reporter html               # re-render after every bun test rerun
 ```
 
 | Flag                             | Default    | Meaning                                                 |
 | -------------------------------- | ---------- | ------------------------------------------------------- |
-| `--reporter <name>` (repeatable) | `text`     | Any istanbul-reports reporter name                      |
+| `--reporter <name>` (repeatable) | `text`     | Reporter name, package name or module path              |
 | `--output-dir <path>`            | `coverage` | Directory for file-based reporters                      |
-| `--lcov <path>`                  | –          | Use this lcov file instead of running `bun test`        |
+| `--lcov <path>` (repeatable)     | –          | Merge these lcov files instead of running `bun test`    |
 | `--watch`                        | off        | Run `bun test --watch` and regenerate after every rerun |
 | `--help`                         |            | Print usage                                             |
 | `--`                             |            | Pass the remaining arguments to `bun test` verbatim     |
@@ -64,7 +66,12 @@ file at all, Bun writes no coverage; istanbun then prints a notice, writes no re
 returns the exit code of `bun test`.
 
 Reporter names: `clover`, `cobertura`, `html`, `html-spa`, `json`, `json-summary`, `lcov`,
-`lcovonly`, `teamcity`, `text`, `text-lcov`, `text-summary`.
+`lcovonly`, `teamcity`, `text`, `text-lcov`, `text-summary`. Any other name is resolved as a
+package or a path relative to the working directory, see [Custom reporters](#custom-reporters).
+
+A repeated `--lcov` merges the files into one report: hit counts of the same source line are
+added up. Use it for sharded CI jobs. The `SF` paths in every file are resolved against the
+working directory, so all files must come from runs in the same directory.
 
 ## Configuration
 
@@ -79,10 +86,23 @@ coverageDir = "coverage"              # Bun's own setting
 [istanbun]
 reporters = ["html", "text-summary"]
 outputDir = "coverage"
+
+[istanbun.reporterOptions.html]
+skipFull = true                       # hide files with 100% coverage
+
+[istanbun.reporterOptions.text]
+maxCols = 120
 ```
 
 Precedence for reporters and the output directory: CLI flag, then `[istanbun]`, then
 `[test].coverageDir` (output directory only), then the built-in defaults.
+
+`[istanbun.reporterOptions.<reporter>]` holds the options for one reporter, keyed by the
+name used in `reporters`. They are passed to the reporter as they are; see the
+[istanbul-reports](https://github.com/istanbuljs/istanbuljs/tree/main/packages/istanbul-reports/lib)
+source of each reporter for what it accepts, such as `skipEmpty`, `skipFull`, `maxCols`,
+`projectRoot` or `file`. The programmatic `reporterOptions` option replaces the bunfig table
+as a whole.
 
 The `lcov` and `lcovonly` reporters write their own `lcov.info` into the output directory.
 When that is Bun's `coverageDir`, Istanbul's file replaces the one Bun wrote; the coverage
@@ -91,6 +111,36 @@ data is the same, only the formatting differs.
 Everything else in `[test]` (`coverageThreshold`, `coveragePathIgnorePatterns`,
 `coverageSkipTestFiles`, `coverageIgnoreSourcemaps`, `root`, `preload`) is applied by Bun
 itself before istanbun sees the lcov file, so it works without any istanbun configuration.
+
+## Custom reporters
+
+A reporter that is not built in is loaded as a module: an installed package name or a path
+relative to the working directory, in JavaScript or TypeScript. The module exports a class
+that extends `ReportBase` from `istanbul-lib-report`, as its default export or as
+`module.exports`. The constructor receives the options from `[istanbun.reporterOptions]`.
+
+```typescript
+import { ReportBase, type Context, type ReportNode } from 'istanbul-lib-report'
+
+export default class LinesReporter extends ReportBase {
+  public constructor(private readonly options: { file?: string }) {
+    super()
+  }
+
+  public onStart(root: ReportNode, context: Context): void {
+    const writer = context.writer.writeFile(this.options.file ?? 'lines.txt')
+    writer.write(`${root.getCoverageSummary(false).lines.pct}%\n`)
+    writer.close()
+  }
+}
+```
+
+```bash
+bunx istanbun --reporter ./reporters/LinesReporter.ts
+```
+
+A name that cannot be resolved exits with `UNKNOWN_REPORTER`, and a module without a class
+with `INVALID_REPORTER`, both before any test runs.
 
 ## Known limitations
 
@@ -134,8 +184,8 @@ result.exitCode // exit code of bun test
 result.coverageMap // istanbul-lib-coverage CoverageMap
 ```
 
-Options: `reporters`, `outputDirectory`, `bunTestArguments`, `lcovPath`, `watch`,
-`workingDirectory` and `onReport`. Unset options fall back to `bunfig.toml` as described
+Options: `reporters`, `outputDirectory`, `reporterOptions`, `bunTestArguments`, `lcovPath`
+(one path or a list to merge), `watch`, `workingDirectory` and `onReport`. Unset options fall back to `bunfig.toml` as described
 above. In watch mode `run()` resolves when `bun test` exits and `onReport` is called after
 every rerun. Configuration errors throw an `IstanbunError` with a `code` such as
 `UNKNOWN_REPORTER` or `LCOV_REPORTER_NOT_CONFIGURED` and an optional `hint`.

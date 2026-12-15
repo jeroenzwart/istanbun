@@ -93,4 +93,24 @@ describe('@/Config/CoveragePlan', (): void => {
       'At least one reporter is required',
     )
   })
+
+  it('should prefer the reporter options from the options over [istanbun]', (): void => {
+    // Arrange
+    const bunfig: Bunfig.Config = {
+      test: {},
+      istanbun: { reporterOptions: { html: { skipFull: true } } },
+    }
+
+    // Act
+    const fromOptions: CoveragePlan = CoveragePlan.create(bunfig, {
+      reporterOptions: { text: { maxCols: 80 } },
+    })
+    const fromIstanbunTable: CoveragePlan = CoveragePlan.create(bunfig, {})
+    const fromDefault: CoveragePlan = CoveragePlan.create(EMPTY_BUNFIG, {})
+
+    // Assert
+    expect(fromOptions.reporterOptions).toEqual({ text: { maxCols: 80 } })
+    expect(fromIstanbunTable.reporterOptions).toEqual({ html: { skipFull: true } })
+    expect(fromDefault.reporterOptions).toEqual({})
+  })
 })

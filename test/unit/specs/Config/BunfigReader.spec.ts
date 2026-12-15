@@ -82,4 +82,24 @@ describe('@/Config/BunfigReader', (): void => {
     expect(read).toThrow(IstanbunError)
     expect(read).toThrow('Could not parse')
   })
+
+  it('should read the reporter options tables and ignore other values', (): void => {
+    // Arrange
+    directory.write(
+      'bunfig.toml',
+      [
+        '[istanbun.reporterOptions]',
+        'json = "not a table"',
+        '',
+        '[istanbun.reporterOptions.html]',
+        'skipFull = true',
+      ].join('\n'),
+    )
+
+    // Act
+    const config: Bunfig.Config = reader.read(directory.path)
+
+    // Assert
+    expect(config.istanbun.reporterOptions).toEqual({ html: { skipFull: true } })
+  })
 })

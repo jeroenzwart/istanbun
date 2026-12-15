@@ -1,3 +1,4 @@
+import type { Istanbun } from '@@types/Istanbun'
 import IstanbunError from '@/Errors/IstanbunError'
 import type { CoverageMap } from 'istanbul-lib-coverage'
 import { createContext, type Context } from 'istanbul-lib-report'
@@ -5,40 +6,71 @@ import { create as createReport, type ReportType } from 'istanbul-reports'
 
 type Report = ReturnType<typeof createReport>
 
-const KNOWN_REPORTERS: string =
-  'clover, cobertura, html, html-spa, json, json-summary, lcov, lcovonly, teamcity, text, text-lcov, text-summary'
+type ReporterConstructor = new (options: Record<string, unknown>) => Report
+
+const BUILT_IN_REPORTERS: string[] = [
+  'clover',
+  'cobertura',
+  'html',
+  'html-spa',
+  'json',
+  'json-summary',
+  'lcov',
+  'lcovonly',
+  'teamcity',
+  'text',
+  'text-lcov',
+  'text-summary',
+]
 
 export default class IstanbulReportWriter {
   private readonly outputDirectory: string
+  private readonly reporterOptions: Istanbun.ReporterOptions
+  private readonly workingDirectory: string
 
   /**
    * Create a writer for the given output directory.
    *
    * @param {string} outputDirectory Absolute directory for file-based reporters.
+   * @param {Istanbun.ReporterOptions} reporterOptions Options per reporter name.
+   * @param {string} workingDirectory Directory custom reporter modules are resolved from.
    *
    * @public
    */
-  public static create(outputDirectory: string): IstanbulReportWriter {
-    return new IstanbulReportWriter(outputDirectory)
+  public static create(
+    outputDirectory: string,
+    reporterOptions: Istanbun.ReporterOptions,
+    workingDirectory: string,
+  ): IstanbulReportWriter {
+    return new IstanbulReportWriter(outputDirectory, reporterOptions, workingDirectory)
   }
 
   /**
-   * Store the output directory.
+   * Store the output directory, the reporter options and the working directory.
    *
    * @param {string} outputDirectory Absolute directory for file-based reporters.
+   * @param {Istanbun.ReporterOptions} reporterOptions Options per reporter name.
+   * @param {string} workingDirectory Directory custom reporter modules are resolved from.
    *
    * @public
    */
-  public constructor(outputDirectory: string) {
+  public constructor(
+    outputDirectory: string,
+    reporterOptions: Istanbun.ReporterOptions,
+    workingDirectory: string,
+  ) {
     this.outputDirectory = outputDirectory
+    this.reporterOptions = reporterOptions
+    this.workingDirectory = workingDirectory
   }
 
   /**
-   * Check that every reporter name can be instantiated, before any tests run.
+   * Check that every reporter can be instantiated, before any tests run.
    *
-   * @param {string[]} reporters istanbul-reports reporter names.
+   * @param {string[]} reporters Built-in reporter names, package names or module paths.
    *
-   * @throws {IstanbunError} UNKNOWN_REPORTER naming the first unknown reporter.
+   * @throws {IstanbunError} UNKNOWN_REPORTER naming the first reporter that cannot be found.
+   * @throws {IstanbunError} INVALID_REPORTER when a module does not export a reporter class.
    *
    * @public
    */
@@ -52,7 +84,7 @@ export default class IstanbulReportWriter {
    * Run every reporter against the coverage map.
    *
    * @param {CoverageMap} coverageMap The coverage to report.
-   * @param {string[]} reporters istanbul-reports reporter names.
+   * @param {string[]} reporters Built-in reporter names, package names or module paths.
    *
    * @public
    */
@@ -69,22 +101,68 @@ export default class IstanbulReportWriter {
   }
 
   /**
-   * istanbul-reports resolves unknown names as modules, so a failure here means "unknown reporter".
+   * Create a built-in reporter, or load any other name as a reporter module.
    *
-   * @param {string} reporter The reporter name.
+   * @param {string} reporter The reporter name, package name or module path.
+   *
+   * @throws {IstanbunError} UNKNOWN_REPORTER, INVALID_REPORTER
+   *
+   * @private
+   */
+  private instantiate(reporter: string): Report {
+    const options: Record<string, unknown> = this.reporterOptions[reporter] ?? {}
+    if (BUILT_IN_REPORTERS.includes(reporter)) {
+      return createReport(reporter as ReportType, options)
+    }
+
+    const Reporter: ReporterConstructor = this.loadReporter(reporter)
+
+    return new Reporter(options)
+  }
+
+  /**
+   * Load a reporter class exported as `module.exports` or as the default export.
+   *
+   * @param {string} reporter The package name or module path.
+   *
+   * @throws {IstanbunError} UNKNOWN_REPORTER, INVALID_REPORTER
+   *
+   * @private
+   */
+  private loadReporter(reporter: string): ReporterConstructor {
+    // Bun provides require in ESM and CJS; import.meta would break the CJS build.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const loaded: unknown = require(this.resolveReporter(reporter))
+    const exported: unknown =
+      typeof loaded === 'function' ? loaded : (loaded as { default?: unknown }).default
+    if (typeof exported !== 'function') {
+      throw new IstanbunError(
+        'INVALID_REPORTER',
+        `Reporter "${reporter}" does not export a reporter class`,
+        'Export a class that extends ReportBase from istanbul-lib-report as the default export.',
+      )
+    }
+
+    return exported as ReporterConstructor
+  }
+
+  /**
+   * Resolve a package name or a relative path from the working directory.
+   *
+   * @param {string} reporter The package name or module path.
    *
    * @throws {IstanbunError} UNKNOWN_REPORTER
    *
    * @private
    */
-  private instantiate(reporter: string): Report {
+  private resolveReporter(reporter: string): string {
     try {
-      return createReport(reporter as ReportType, {})
+      return Bun.resolveSync(reporter, this.workingDirectory)
     } catch {
       throw new IstanbunError(
         'UNKNOWN_REPORTER',
         `Unknown reporter "${reporter}"`,
-        `Valid names: ${KNOWN_REPORTERS}.`,
+        `Use a built-in reporter (${BUILT_IN_REPORTERS.join(', ')}), an installed package or a path to a reporter module.`,
       )
     }
   }

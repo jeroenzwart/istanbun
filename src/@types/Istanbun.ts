@@ -6,10 +6,12 @@ export namespace Istanbun {
     reporters?: string[]
     /** Directory for file-based reporters; falls back to `[istanbun].outputDir`, `[test].coverageDir`, `coverage`. */
     outputDirectory?: string
+    /** Options per reporter name, e.g. `{ html: { skipFull: true } }`; falls back to `[istanbun.reporterOptions]`. */
+    reporterOptions?: ReporterOptions
     /** Arguments passed through to `bun test`. */
     bunTestArguments?: string[]
-    /** Convert this lcov file instead of running `bun test`. */
-    lcovPath?: string
+    /** Convert these lcov files (merged into one report) instead of running `bun test`. */
+    lcovPath?: string | string[]
     /** Run `bun test --watch` and regenerate reports after every rerun. */
     watch?: boolean
     /** Defaults to `process.cwd()`. */
@@ -22,6 +24,8 @@ export namespace Istanbun {
     exitCode: number
     coverageMap: CoverageMap
   }
+
+  export type ReporterOptions = Record<string, Record<string, unknown>>
 
   export type ReportListener = (coverageMap: CoverageMap) => void
 
@@ -64,6 +68,7 @@ export namespace Bunfig {
   export type IstanbunSection = {
     reporters?: string[]
     outputDir?: string
+    reporterOptions?: Istanbun.ReporterOptions
   }
 }
 
@@ -72,7 +77,7 @@ export namespace Cli {
     values: {
       'reporter'?: string[]
       'output-dir'?: string
-      'lcov'?: string
+      'lcov'?: string[]
       'watch'?: boolean
       'help'?: boolean
     }
@@ -83,6 +88,7 @@ export namespace Cli {
 export type IstanbunErrorCode =
   | 'INVALID_BUNFIG'
   | 'INVALID_LCOV'
+  | 'INVALID_REPORTER'
   | 'INVALID_REPORTER_LIST'
   | 'LCOV_FILE_NOT_FOUND'
   | 'LCOV_REPORTER_NOT_CONFIGURED'

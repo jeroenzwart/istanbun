@@ -2,7 +2,7 @@ import { coverageMapFactory } from '@/Coverage/CoverageMapFactory'
 import IstanbunError from '@/Errors/IstanbunError'
 import { lcovParser } from '@/Lcov/LcovParser'
 import IstanbulReportWriter from '@/Report/IstanbulReportWriter'
-import { readLcovFixture } from '#test/helpers/Fixtures'
+import { FIXTURES_DIRECTORY, readLcovFixture } from '#test/helpers/Fixtures'
 import TemporaryDirectory from '#test/helpers/TemporaryDirectory'
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 import type { CoverageMap } from 'istanbul-lib-coverage'
@@ -20,9 +20,35 @@ describe('@/Report/IstanbulReportWriter', (): void => {
     directory.remove()
   })
 
+  /**
+   * Coverage map of the bun.lcov fixture.
+   */
+  function createCoverageMap(): CoverageMap {
+    return coverageMapFactory.create(lcovParser.parse(readLcovFixture('bun.lcov')), '/project')
+  }
+
+  /**
+   * Call the function and return what it threw.
+   *
+   * @param {() => void} action The function to call.
+   */
+  function catchError(action: () => void): IstanbunError {
+    try {
+      action()
+    } catch (error) {
+      return error as IstanbunError
+    }
+
+    throw new Error('EXPECTED_AN_ERROR')
+  }
+
   it('should accept known reporter names', (): void => {
     // Arrange
-    const writer: IstanbulReportWriter = IstanbulReportWriter.create(directory.path)
+    const writer: IstanbulReportWriter = IstanbulReportWriter.create(
+      directory.path,
+      {},
+      directory.path,
+    )
 
     // Act
     const validate: () => void = (): void => writer.validate(['json', 'cobertura', 'html'])
@@ -33,33 +59,32 @@ describe('@/Report/IstanbulReportWriter', (): void => {
 
   it('should throw UNKNOWN_REPORTER with the valid names as hint', (): void => {
     // Arrange
-    const writer: IstanbulReportWriter = IstanbulReportWriter.create(directory.path)
+    const writer: IstanbulReportWriter = IstanbulReportWriter.create(
+      directory.path,
+      {},
+      directory.path,
+    )
 
     // Act
-    let caught: unknown = undefined
-    try {
-      writer.validate(['json', 'nope'])
-    } catch (error) {
-      caught = error
-    }
+    const caught: IstanbunError = catchError((): void => writer.validate(['json', 'nope']))
 
     // Assert
     expect(caught).toBeInstanceOf(IstanbunError)
-    expect((caught as IstanbunError).code).toBe('UNKNOWN_REPORTER')
-    expect((caught as IstanbunError).message).toBe('Unknown reporter "nope"')
-    expect((caught as IstanbunError).hint).toContain('text-summary')
+    expect(caught.code).toBe('UNKNOWN_REPORTER')
+    expect(caught.message).toBe('Unknown reporter "nope"')
+    expect(caught.hint).toContain('text-summary')
   })
 
   it('should write every reporter into the output directory', (): void => {
     // Arrange
-    const coverageMap: CoverageMap = coverageMapFactory.create(
-      lcovParser.parse(readLcovFixture('bun.lcov')),
-      '/project',
+    const writer: IstanbulReportWriter = IstanbulReportWriter.create(
+      directory.path,
+      {},
+      directory.path,
     )
-    const writer: IstanbulReportWriter = IstanbulReportWriter.create(directory.path)
 
     // Act
-    writer.write(coverageMap, ['json', 'cobertura'])
+    writer.write(createCoverageMap(), ['json', 'cobertura'])
 
     // Assert
     const json: Record<string, unknown> = JSON.parse(
@@ -67,5 +92,53 @@ describe('@/Report/IstanbulReportWriter', (): void => {
     )
     expect(Object.keys(json)).toEqual(['/project/src/math.ts'])
     expect(existsSync(join(directory.path, 'cobertura-coverage.xml'))).toBe(true)
+  })
+
+  it('should pass the options of a reporter to that reporter', (): void => {
+    // Arrange
+    const writer: IstanbulReportWriter = IstanbulReportWriter.create(
+      directory.path,
+      { json: { file: 'custom.json' } },
+      directory.path,
+    )
+
+    // Act
+    writer.write(createCoverageMap(), ['json'])
+
+    // Assert
+    expect(existsSync(join(directory.path, 'custom.json'))).toBe(true)
+    expect(existsSync(join(directory.path, 'coverage-final.json'))).toBe(false)
+  })
+
+  it('should load a custom reporter by a path relative to the working directory', (): void => {
+    // Arrange
+    const writer: IstanbulReportWriter = IstanbulReportWriter.create(
+      directory.path,
+      { './reporters/MarkerReporter.ts': { file: 'lines.txt' } },
+      FIXTURES_DIRECTORY,
+    )
+
+    // Act
+    writer.write(createCoverageMap(), ['./reporters/MarkerReporter.ts'])
+
+    // Assert
+    expect(readFileSync(join(directory.path, 'lines.txt'), 'utf8')).toBe('9')
+  })
+
+  it('should throw INVALID_REPORTER for a module without a reporter class', (): void => {
+    // Arrange
+    const writer: IstanbulReportWriter = IstanbulReportWriter.create(
+      directory.path,
+      {},
+      FIXTURES_DIRECTORY,
+    )
+
+    // Act
+    const caught: IstanbunError = catchError((): void =>
+      writer.validate(['./reporters/NotAReporter.ts']),
+    )
+
+    // Assert
+    expect(caught.code).toBe('INVALID_REPORTER')
   })
 })

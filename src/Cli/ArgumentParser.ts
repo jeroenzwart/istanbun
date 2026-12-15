@@ -4,7 +4,7 @@ import { parseArgs, type ParseArgsOptionsConfig } from 'node:util'
 const OPTIONS: ParseArgsOptionsConfig = {
   'reporter': { type: 'string', multiple: true },
   'output-dir': { type: 'string' },
-  'lcov': { type: 'string' },
+  'lcov': { type: 'string', multiple: true },
   'watch': { type: 'boolean' },
   'help': { type: 'boolean' },
 }

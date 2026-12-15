@@ -58,12 +58,16 @@ export default class Istanbun {
     this.options = options
     this.workingDirectory = workingDirectory
     this.plan = plan
-    this.reportWriter = IstanbulReportWriter.create(resolve(workingDirectory, plan.outputDirectory))
+    this.reportWriter = IstanbulReportWriter.create(
+      resolve(workingDirectory, plan.outputDirectory),
+      plan.reporterOptions,
+      workingDirectory,
+    )
     this.reportWriter.validate(plan.reporters)
   }
 
   /**
-   * Run `bun test` (or convert the given lcov file) and write the reports. The coverage map in
+   * Run `bun test` (or convert the given lcov files) and write the reports. The coverage map in
    * the result is empty when `bun test` was interrupted before it wrote any coverage.
    *
    * @throws {IstanbunError} LCOV_FILE_NOT_FOUND, INVALID_LCOV
@@ -72,7 +76,10 @@ export default class Istanbun {
    */
   public async run(): Promise<IstanbunTypes.Result> {
     if (this.options.lcovPath !== undefined) {
-      await this.report(this.resolveLcovFile(this.options.lcovPath))
+      const lcovPaths: string[] = [this.options.lcovPath]
+        .flat()
+        .map((lcovPath: string): string => this.resolveLcovFile(lcovPath))
+      await this.report(lcovPaths)
 
       return { exitCode: 0, coverageMap: this.lastCoverageMap }
     }
@@ -84,7 +91,7 @@ export default class Istanbun {
     )
     const exitCode: number = await runner.run(
       this.options.bunTestArguments ?? [],
-      (lcovPath: string): Promise<void> => this.report(lcovPath),
+      (lcovPath: string): Promise<void> => this.report([lcovPath]),
     )
 
     return { exitCode, coverageMap: this.lastCoverageMap }
@@ -109,16 +116,20 @@ export default class Istanbun {
   }
 
   /**
-   * One report cycle: read → parse → map → write → notify. Skipped when the file content did
-   * not change: the `lcov` and `lcovonly` reporters write lcov.info into the output directory,
+   * One report cycle: read → parse → map → write → notify. Several files are concatenated; the
+   * coverage map merges records of the same source file. Skipped when the content did not
+   * change: the `lcov` and `lcovonly` reporters write lcov.info into the output directory,
    * which may be the directory the watcher is watching, so this guard stops that feedback loop.
    *
-   * @param {string} lcovPath Absolute path to lcov.info.
+   * @param {string[]} lcovPaths Absolute paths to lcov files.
    *
    * @private
    */
-  private async report(lcovPath: string): Promise<void> {
-    const content: string = await Bun.file(lcovPath).text()
+  private async report(lcovPaths: string[]): Promise<void> {
+    const contents: string[] = await Promise.all(
+      lcovPaths.map((lcovPath: string): Promise<string> => Bun.file(lcovPath).text()),
+    )
+    const content: string = contents.join('\n')
     if (content === this.lastLcovContent) {
       return
     }
