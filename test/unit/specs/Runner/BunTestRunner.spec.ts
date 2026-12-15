@@ -15,6 +15,8 @@ const FAILING_TEST: string = [
 const PASSING_TEST_WITHOUT_SOURCES: string =
   "import { it } from 'bun:test'\nit('passes', () => {})\n"
 
+const GITHUB_ACTIONS: string | undefined = process.env.GITHUB_ACTIONS
+
 // These specs spawn a real `bun test` in a copy of the fixture project. Watch mode is not
 // covered here: it only ends on Ctrl-C, which a spec cannot send without killing itself.
 describe('@/Runner/BunTestRunner', (): void => {
@@ -33,9 +35,14 @@ describe('@/Runner/BunTestRunner', (): void => {
   beforeEach((): void => {
     project = TemporaryDirectory.create().copyFrom(FIXTURE_PROJECT_DIRECTORY)
     reported = []
+    // The spawned `bun test` would turn its intended failures into error annotations on the CI run.
+    delete process.env.GITHUB_ACTIONS
   })
 
   afterEach((): void => {
+    if (GITHUB_ACTIONS !== undefined) {
+      process.env.GITHUB_ACTIONS = GITHUB_ACTIONS
+    }
     project.remove()
   })
 
