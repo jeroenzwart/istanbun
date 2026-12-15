@@ -198,7 +198,7 @@ export default class LcovParser {
   }
 
   /**
-   * Parse a non-negative integer field.
+   * Parse a non-negative integer field. Number.parseInt would accept "12abc" and "-1".
    *
    * @param {string | undefined} field The raw field.
    * @param {string} context The full line, for the error message.
@@ -208,12 +208,11 @@ export default class LcovParser {
    * @private
    */
   private parseInteger(field: string | undefined, context: string): number {
-    const parsed: number = Number.parseInt(field ?? '', 10)
-    if (Number.isNaN(parsed)) {
+    if (field === undefined || /^\d+$/.test(field) === false) {
       throw new IstanbunError('INVALID_LCOV', `Malformed lcov line "${context}"`)
     }
 
-    return parsed
+    return Number(field)
   }
 }
 

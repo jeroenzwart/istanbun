@@ -94,16 +94,21 @@ describe('@/Lcov/LcovParser', (): void => {
     expect(parser.parse('SF:a.ts\nDA:1,1\n')).toEqual([])
   })
 
-  it.each([['DA:x,1'], ['DA:1'], ['FN:1'], ['FNDA:1'], ['BRDA:1,0,0,x']])(
-    'should throw INVALID_LCOV for the malformed line %s',
-    (line: string): void => {
-      // Act
-      const parse: () => Lcov.FileRecord[] = (): Lcov.FileRecord[] =>
-        parser.parse(`SF:a.ts\n${line}\nend_of_record\n`)
+  it.each([
+    ['DA:x,1'],
+    ['DA:1'],
+    ['DA:12abc,1'],
+    ['DA:1,-1'],
+    ['FN:1'],
+    ['FNDA:1'],
+    ['BRDA:1,0,0,x'],
+  ])('should throw INVALID_LCOV for the malformed line %s', (line: string): void => {
+    // Act
+    const parse: () => Lcov.FileRecord[] = (): Lcov.FileRecord[] =>
+      parser.parse(`SF:a.ts\n${line}\nend_of_record\n`)
 
-      // Assert
-      expect(parse).toThrow(IstanbunError)
-      expect(parse).toThrow(`Malformed lcov line "${line}"`)
-    },
-  )
+    // Assert
+    expect(parse).toThrow(IstanbunError)
+    expect(parse).toThrow(`Malformed lcov line "${line}"`)
+  })
 })
