@@ -14,6 +14,8 @@ type RunContext = {
   onLcovWritten: Istanbun.LcovListener
 }
 
+const FORWARDED_SIGNALS: NodeJS.Signals[] = ['SIGINT', 'SIGTERM', 'SIGHUP']
+
 export default class BunTestRunner {
   private readonly workingDirectory: string
   private readonly plan: CoveragePlan
@@ -54,8 +56,9 @@ export default class BunTestRunner {
 
   /**
    * Run `bun test` and hand every written lcov.info to the listener. Resolves with the exit code.
-   * A SIGINT handler keeps istanbun alive until `bun test` has exited, so the temporary
-   * directory is always cleaned up.
+   * Interrupt, terminate and hang-up signals are forwarded and istanbun stays alive until
+   * `bun test` has exited, so `bun test` never keeps running alone and the temporary directory
+   * is always cleaned up.
    *
    * @param {string[]} bunTestArguments Extra arguments for `bun test`.
    * @param {Istanbun.LcovListener} onLcovWritten Receives the lcov path after each run.
@@ -75,10 +78,12 @@ export default class BunTestRunner {
       usesTemporaryDirectory,
       onLcovWritten,
     }
-    const forwardInterrupt: () => void = (): void => {
-      this.child?.kill('SIGINT')
+    const forwardSignal: (signal: NodeJS.Signals) => void = (signal: NodeJS.Signals): void => {
+      this.child?.kill(signal)
     }
-    process.on('SIGINT', forwardInterrupt)
+    for (const signal of FORWARDED_SIGNALS) {
+      process.on(signal, forwardSignal)
+    }
 
     try {
       if (this.watch === true) {
@@ -87,7 +92,9 @@ export default class BunTestRunner {
 
       return await this.runOnce(context)
     } finally {
-      process.off('SIGINT', forwardInterrupt)
+      for (const signal of FORWARDED_SIGNALS) {
+        process.off(signal, forwardSignal)
+      }
       if (usesTemporaryDirectory === true) {
         await rm(lcovDirectory, { recursive: true, force: true })
       }

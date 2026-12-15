@@ -239,5 +239,21 @@ describe('@/Runner/BunTestRunner', (): void => {
       },
       WATCH_TIMEOUT_MILLISECONDS,
     )
+
+    it(
+      'should stop bun test and clean up on SIGTERM',
+      async (): Promise<void> => {
+        // Act
+        run = startWatching()
+        await waitUntil((): boolean => run.countTables() === 1)
+        run.subprocess.kill('SIGTERM')
+        await run.subprocess.exited
+        await run.outputClosed
+
+        // Assert
+        expect(leftoverDirectories()).toEqual([])
+      },
+      WATCH_TIMEOUT_MILLISECONDS,
+    )
   })
 })
