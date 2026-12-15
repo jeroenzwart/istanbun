@@ -133,8 +133,9 @@ fixture project's own test file in `test/fixtures/project`.
 `test/helpers/TemporaryDirectory.ts` gives each spec its own temporary directory, and
 `test/helpers/Fixtures.ts` points at the fixtures. The `BunTestRunner` and `Istanbun` specs
 spawn a real `bun test` in a copy of the fixture project, so its output appears among the
-test results, including the failures those specs cause on purpose. Watch mode is not
-covered: it only ends on Ctrl-C.
+test results, including the failures those specs cause on purpose. Watch mode only ends on a
+signal, so its specs run the real bin as a separate process and signal that.
+`test/helpers/Waiting.ts` waits for a condition instead of sleeping a fixed time.
 
 The Checks workflow (`.github/workflows/checks.yml`) runs `format`, `lint`, `typecheck`, `test`, `declutter` and
 `complexity` as parallel jobs; `build` waits for all six, then builds and smoke-tests the CLI

@@ -2,8 +2,9 @@ import CoveragePlan from '@/Config/CoveragePlan'
 import BunTestRunner from '@/Runner/BunTestRunner'
 import { FIXTURE_PROJECT_DIRECTORY } from '#test/helpers/Fixtures'
 import TemporaryDirectory from '#test/helpers/TemporaryDirectory'
+import { waitUntil } from '#test/helpers/Waiting'
 import { afterEach, beforeEach, describe, expect, it, spyOn, type Mock } from 'bun:test'
-import { existsSync, readFileSync } from 'node:fs'
+import { appendFileSync, existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
 const FAILING_TEST: string = [
@@ -17,8 +18,20 @@ const PASSING_TEST_WITHOUT_SOURCES: string =
 
 const GITHUB_ACTIONS: string | undefined = process.env.GITHUB_ACTIONS
 
-// These specs spawn a real `bun test` in a copy of the fixture project. Watch mode is not
-// covered here: it only ends on Ctrl-C, which a spec cannot send without killing itself.
+const BIN_PATH: string = join(import.meta.dir, '..', '..', '..', '..', 'bin', 'istanbun.ts')
+
+// A watch run starts two Bun processes and waits for reruns, which takes longer than the default.
+const WATCH_TIMEOUT_MILLISECONDS: number = 30000
+
+type WatchRun = {
+  subprocess: Bun.Subprocess<'ignore', 'pipe', 'ignore'>
+  countTables: () => number
+  /** Resolves when istanbun and the bun test it started have both closed stdout. */
+  outputClosed: Promise<void>
+}
+
+// These specs spawn a real `bun test` in a copy of the fixture project. Watch mode only ends on
+// a signal, so those specs run the real bin as a separate process and signal that.
 describe('@/Runner/BunTestRunner', (): void => {
   let project: TemporaryDirectory
   let reported: { path: string; content: string }[]
@@ -135,4 +148,96 @@ describe('@/Runner/BunTestRunner', (): void => {
       ])
     },
   )
+
+  describe('in watch mode', (): void => {
+    let temporary: TemporaryDirectory
+    let run: WatchRun
+
+    /**
+     * Start `istanbun --watch` in the project, with its own temp directory so leftovers show.
+     *
+     * @param {string[]} watchArguments Extra command-line arguments.
+     */
+    function startWatching(watchArguments: string[] = []): WatchRun {
+      const subprocess: Bun.Subprocess<'ignore', 'pipe', 'ignore'> = Bun.spawn(
+        [process.execPath, BIN_PATH, '--watch', ...watchArguments],
+        {
+          cwd: project.path,
+          env: { ...process.env, TMPDIR: temporary.path },
+          stdin: 'ignore',
+          stdout: 'pipe',
+          stderr: 'ignore',
+        },
+      )
+      let output: string = ''
+      const outputClosed: Promise<void> = (async (): Promise<void> => {
+        const decoder: TextDecoder = new TextDecoder()
+        for await (const chunk of subprocess.stdout) {
+          output += decoder.decode(chunk, { stream: true })
+        }
+      })()
+
+      return {
+        subprocess,
+        countTables: (): number => output.split('All files').length - 1,
+        outputClosed,
+      }
+    }
+
+    /**
+     * The temporary lcov directories istanbun left behind.
+     */
+    function leftoverDirectories(): string[] {
+      return readdirSync(temporary.path).filter((name: string): boolean =>
+        name.startsWith('istanbun-'),
+      )
+    }
+
+    beforeEach((): void => {
+      temporary = TemporaryDirectory.create()
+    })
+
+    afterEach((): void => {
+      run.subprocess.kill('SIGKILL')
+      temporary.remove()
+    })
+
+    it(
+      'should report again after a rerun that leaves the coverage unchanged',
+      async (): Promise<void> => {
+        // Act
+        run = startWatching()
+        await waitUntil((): boolean => run.countTables() === 1)
+        appendFileSync(join(project.path, 'calculator.test.ts'), '// rerun\n')
+        await waitUntil((): boolean => run.countTables() === 2)
+        run.subprocess.kill('SIGINT')
+        await run.subprocess.exited
+        await run.outputClosed
+
+        // Assert
+        expect(leftoverDirectories()).toEqual([])
+      },
+      WATCH_TIMEOUT_MILLISECONDS,
+    )
+
+    it(
+      'should report once per run when a reporter writes lcov.info into the watched directory',
+      async (): Promise<void> => {
+        // Arrange
+        project.write('bunfig.toml', '[test]\ncoverageDir = "coverage"\n')
+
+        // Act
+        run = startWatching(['--reporter', 'text', '--reporter', 'lcovonly'])
+        await waitUntil((): boolean => run.countTables() >= 1)
+        await Bun.sleep(1000)
+        const tables: number = run.countTables()
+        run.subprocess.kill('SIGINT')
+        await run.subprocess.exited
+
+        // Assert
+        expect(tables).toBe(1)
+      },
+      WATCH_TIMEOUT_MILLISECONDS,
+    )
+  })
 })

@@ -15,7 +15,7 @@ export default class Istanbun {
   private readonly workingDirectory: string
   private readonly plan: CoveragePlan
   private readonly reportWriter: IstanbulReportWriter
-  private lastLcovContent: string | undefined = undefined
+  private ownLcovOutput: string | undefined = undefined
   private lastCoverageMap: CoverageMap = createCoverageMap({})
 
   /**
@@ -117,20 +117,18 @@ export default class Istanbun {
 
   /**
    * One report cycle: read → parse → map → write → notify. Several files are concatenated; the
-   * coverage map merges records of the same source file. Skipped when the content did not
-   * change: the `lcov` and `lcovonly` reporters write lcov.info into the output directory,
-   * which may be the directory the watcher is watching, so this guard stops that feedback loop.
+   * coverage map merges records of the same source file. The `lcov` and `lcovonly` reporters
+   * write lcov.info into the output directory, which may be the directory the watcher is
+   * watching. A cycle that reads back what the previous cycle wrote is skipped, which stops
+   * that feedback loop without skipping a rerun that left the coverage unchanged.
    *
    * @param {string[]} lcovPaths Absolute paths to lcov files.
    *
    * @private
    */
   private async report(lcovPaths: string[]): Promise<void> {
-    const contents: string[] = await Promise.all(
-      lcovPaths.map((lcovPath: string): Promise<string> => Bun.file(lcovPath).text()),
-    )
-    const content: string = contents.join('\n')
-    if (content === this.lastLcovContent) {
+    const content: string = await this.readLcov(lcovPaths)
+    if (content === this.ownLcovOutput) {
       return
     }
 
@@ -139,8 +137,25 @@ export default class Istanbun {
       this.workingDirectory,
     )
     this.reportWriter.write(coverageMap, this.plan.reporters)
-    this.lastLcovContent = content
     this.lastCoverageMap = coverageMap
     this.options.onReport?.(coverageMap)
+
+    const written: string = await this.readLcov(lcovPaths)
+    this.ownLcovOutput = written === content ? undefined : written
+  }
+
+  /**
+   * Read the lcov files as one text.
+   *
+   * @param {string[]} lcovPaths Absolute paths to lcov files.
+   *
+   * @private
+   */
+  private async readLcov(lcovPaths: string[]): Promise<string> {
+    const contents: string[] = await Promise.all(
+      lcovPaths.map((lcovPath: string): Promise<string> => Bun.file(lcovPath).text()),
+    )
+
+    return contents.join('\n')
   }
 }
