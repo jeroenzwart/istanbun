@@ -80,6 +80,7 @@ docs/superpowers/        Design spec and implementation plan
 .github/
   workflows/             Checks (checks.yml), CodeQL analysis (codeql.yml) and npm publishing (publish.yml)
   actions/setup/         Shared job setup: Bun, cached dependencies
+.bun-version             Bun version the workflows install
 .shipmarkrc.yml          Shipmark release configuration
 bunfig.toml              Bun install settings (security scanner, minimum release age)
 ```

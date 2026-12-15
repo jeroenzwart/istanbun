@@ -6,7 +6,8 @@ runs:
   steps:
     - uses: oven-sh/setup-bun@v2
       with:
-        bun-version: latest
+        # Pinned, so a new Bun release cannot break a release day; Renovate raises it.
+        bun-version-file: .bun-version
     # Bun's global package cache; bun install links from it instead of downloading.
     - uses: actions/cache@v6
       with:
