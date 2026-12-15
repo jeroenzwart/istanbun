@@ -30,8 +30,12 @@ jobs:
       - uses: ./.github/actions/setup
       - run: bun run typecheck
 
+  # macOS too: the .env cleanup has a separate code path per platform.
   test:
-    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup

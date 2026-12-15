@@ -138,7 +138,7 @@ signal, so its specs run the real bin as a separate process and signal that.
 `test/helpers/Waiting.ts` waits for a condition instead of sleeping a fixed time.
 
 The Checks workflow (`.github/workflows/checks.yml`) runs `format`, `lint`, `typecheck`, `test`, `declutter` and
-`complexity` as parallel jobs; `build` waits for all six, then builds and smoke-tests the CLI
+`complexity` as parallel jobs, `test` on both Ubuntu and macOS; `build` waits for all six, then builds and smoke-tests the CLI
 against the fixture project. Run the same checks before you push:
 
 ```bash
