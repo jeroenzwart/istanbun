@@ -2,6 +2,9 @@ import type { Lcov } from '@@types/Istanbun'
 import IstanbunError from '@/Errors/IstanbunError'
 
 export default class LcovParser {
+  private readonly functionsWithHits: WeakSet<Lcov.FunctionRecord> =
+    new WeakSet<Lcov.FunctionRecord>()
+
   /**
    * Parse lcov text into one record per source file.
    *
@@ -128,7 +131,9 @@ export default class LcovParser {
   }
 
   /**
-   * FNDA:<hits>,<name>. Creates the function when FN was not seen first.
+   * FNDA:<hits>,<name>. Functions that share a name (two classes with a constructor) get their
+   * hits in file order; a further FNDA for the same function adds up. Creates the function when
+   * FN was not seen first.
    *
    * @param {Lcov.FileRecord} record The record being built.
    * @param {string} value The part after "FNDA:".
@@ -145,16 +150,33 @@ export default class LcovParser {
       throw new IstanbunError('INVALID_LCOV', `Malformed lcov line "FNDA:${value}"`)
     }
 
-    const existing: Lcov.FunctionRecord | undefined = record.functions.find(
+    const sameName: Lcov.FunctionRecord[] = record.functions.filter(
       (candidate: Lcov.FunctionRecord): boolean => candidate.name === name,
     )
-    if (existing === undefined) {
-      record.functions.push({ name, line: 0, hits })
+    const target: Lcov.FunctionRecord =
+      sameName.find(
+        (candidate: Lcov.FunctionRecord): boolean =>
+          this.functionsWithHits.has(candidate) === false,
+      ) ??
+      sameName.at(-1) ??
+      this.addFunction(record, name)
+    target.hits += hits
+    this.functionsWithHits.add(target)
+  }
 
-      return
-    }
+  /**
+   * Add a function that has no FN line, so its line is unknown.
+   *
+   * @param {Lcov.FileRecord} record The record being built.
+   * @param {string} name The function name.
+   *
+   * @private
+   */
+  private addFunction(record: Lcov.FileRecord, name: string): Lcov.FunctionRecord {
+    const created: Lcov.FunctionRecord = { name, line: 0, hits: 0 }
+    record.functions.push(created)
 
-    existing.hits = hits
+    return created
   }
 
   /**

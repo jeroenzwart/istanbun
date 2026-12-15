@@ -65,6 +65,19 @@ describe('@/Lcov/LcovParser', (): void => {
     expect(record?.functions).toEqual([{ name: 'main', line: 0, hits: 4 }])
   })
 
+  it('should give functions with the same name their own hits, in file order', (): void => {
+    // Act
+    const [record]: Lcov.FileRecord[] = parser.parse(
+      'SF:a.ts\nFN:1,constructor\nFN:5,constructor\nFNDA:3,constructor\nFNDA:0,constructor\nend_of_record\n',
+    )
+
+    // Assert
+    expect(record?.functions).toEqual([
+      { name: 'constructor', line: 1, hits: 3 },
+      { name: 'constructor', line: 5, hits: 0 },
+    ])
+  })
+
   it('should ignore unknown keys and lines outside a record', (): void => {
     // Arrange
     const content: string = 'DA:9,9\nTN:name\nSF:a.ts\nLF:1\nnoise\nDA:1,2\nend_of_record\n'
