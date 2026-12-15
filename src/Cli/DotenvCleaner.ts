@@ -9,7 +9,8 @@ export default class DotenvCleaner {
    * its own files (.env.test instead of .env.development and .env.local). Bun keeps those keys
    * in process.env only; the real process environment never contains them, so a key that is
    * missing there came from a .env file. A key that is set in both stays, so the real value
-   * keeps its precedence. On other platforms, or when the check fails, nothing is removed.
+   * keeps its precedence. On other platforms nothing is removed; when the check fails nothing
+   * is removed either, with a warning on stderr.
    *
    * @param {NodeJS.ProcessEnv} environment The environment to clean, normally process.env.
    *
@@ -43,8 +44,13 @@ export default class DotenvCleaner {
       }
 
       return undefined
-    } catch {
-      // ponytail: fail open, keeping the leaked keys is the behaviour from before this cleaner
+    } catch (error) {
+      // Fail open: keeping the leaked keys is the behaviour from before this cleaner.
+      const message: string = error instanceof Error ? error.message : String(error)
+      process.stderr.write(
+        `istanbun: could not tell which variables come from .env files (${message}), so bun test also sees the ones Bun loaded for istanbun\n`,
+      )
+
       return undefined
     }
   }

@@ -1,6 +1,7 @@
+import DotenvCleaner from '@/Cli/DotenvCleaner'
 import { FIXTURE_PROJECT_DIRECTORY } from '#test/helpers/Fixtures'
 import TemporaryDirectory from '#test/helpers/TemporaryDirectory'
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, it, mock, spyOn, type Mock } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -14,6 +15,8 @@ const ENVIRONMENT_RECORDING_TEST: string = [
   "  writeFileSync('environment.json', JSON.stringify({ SOURCE, LOCAL_ONLY }))",
   '})',
 ].join('\n')
+
+const REAL_PLATFORM: NodeJS.Platform = process.platform
 
 type RecordedEnvironment = { SOURCE?: string; LOCAL_ONLY?: string }
 
@@ -49,6 +52,8 @@ describe('@/Cli/DotenvCleaner', (): void => {
   })
 
   afterEach((): void => {
+    mock.restore()
+    Object.defineProperty(process, 'platform', { value: REAL_PLATFORM })
     project.remove()
   })
 
@@ -66,5 +71,26 @@ describe('@/Cli/DotenvCleaner', (): void => {
 
     // Assert
     expect(recorded).toEqual({ SOURCE: 'process' })
+  })
+
+  it('should warn and remove nothing when the real environment cannot be checked', (): void => {
+    // Arrange: the other platform's check cannot work here (no /proc on macOS, no libc.dylib on Linux).
+    const otherPlatform: NodeJS.Platform = REAL_PLATFORM === 'darwin' ? 'linux' : 'darwin'
+    Object.defineProperty(process, 'platform', { value: otherPlatform })
+    const stderrSpy: Mock<typeof process.stderr.write> = spyOn(
+      process.stderr,
+      'write',
+    ).mockReturnValue(true)
+    const environment: NodeJS.ProcessEnv = { SOURCE: 'development' }
+
+    // Act
+    new DotenvCleaner().clean(environment)
+
+    // Assert
+    expect(environment).toEqual({ SOURCE: 'development' })
+    expect(stderrSpy).toHaveBeenCalledTimes(1)
+    expect(String(stderrSpy.mock.calls[0]?.[0])).toStartWith(
+      'istanbun: could not tell which variables come from .env files',
+    )
   })
 })

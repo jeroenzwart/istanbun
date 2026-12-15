@@ -164,9 +164,10 @@ istanbun, and `bun test` would see those values as real environment variables, w
 over `.env.test`. The CLI removes the keys Bun loaded before it starts `bun test`, so your
 tests get the same `.env` files as with a plain `bun test`. Variables from the real
 environment (`KEY=value istanbun`) keep their precedence. This works on Linux and macOS;
-on other platforms the loaded keys still reach `bun test`. The programmatic API passes the
-host's `process.env` to `bun test` as it is, including what Bun loaded from `.env` files for
-the host. Start the host with `bun --no-env-file` to let `bun test` load its own files.
+on other platforms the loaded keys still reach `bun test`. They also do when the check
+fails, and istanbun then warns on stderr. The programmatic API passes the host's
+`process.env` to `bun test` as it is, including what Bun loaded from `.env` files for the
+host. Start the host with `bun --no-env-file` to let `bun test` load its own files.
 
 ## Programmatic API
 
