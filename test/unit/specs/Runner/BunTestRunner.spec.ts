@@ -149,6 +149,17 @@ describe('@/Runner/BunTestRunner', (): void => {
     },
   )
 
+  it('should find bun when it is not on the PATH', (): void => {
+    // Act
+    const result: Bun.SyncSubprocess = Bun.spawnSync([process.execPath, BIN_PATH], {
+      cwd: project.path,
+      env: { ...process.env, PATH: '/usr/bin:/bin' },
+    })
+
+    // Assert
+    expect(result.exitCode).toBe(0)
+  })
+
   describe('in watch mode', (): void => {
     let temporary: TemporaryDirectory
     let run: WatchRun

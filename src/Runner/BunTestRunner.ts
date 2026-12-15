@@ -169,7 +169,8 @@ export default class BunTestRunner {
   }
 
   /**
-   * Spawn `bun test` with inherited stdio so the normal test output stays visible. The
+   * Spawn `bun test` with the Bun that runs istanbun, so it works without `bun` on the PATH and
+   * never mixes versions. Stdio is inherited so the normal test output stays visible. The
    * environment is passed explicitly: without it Bun spawns with the environment it started
    * with, ignoring keys that were added to or deleted from process.env since.
    *
@@ -179,7 +180,7 @@ export default class BunTestRunner {
    * @private
    */
   private spawn(bunTestArguments: string[], context: RunContext): Bun.Subprocess {
-    const command: string[] = ['bun', 'test', ...this.plan.bunTestFlags]
+    const command: string[] = [process.execPath, 'test', ...this.plan.bunTestFlags]
     if (context.usesTemporaryDirectory === true) {
       command.push(`--coverage-dir=${context.lcovDirectory}`)
     }
