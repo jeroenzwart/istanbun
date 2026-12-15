@@ -143,8 +143,8 @@ export default class LinesReporter extends ReportBase {
 bunx istanbun --reporter ./reporters/LinesReporter.ts
 ```
 
-A name that cannot be resolved exits with `UNKNOWN_REPORTER`, and a module without a class
-with `INVALID_REPORTER`, both before any test runs.
+A name that cannot be resolved exits with `UNKNOWN_REPORTER`, and a module that does not
+export a reporter class with `INVALID_REPORTER`, both before any test runs.
 
 ## Known limitations
 

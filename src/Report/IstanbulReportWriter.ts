@@ -116,8 +116,12 @@ export default class IstanbulReportWriter {
     }
 
     const Reporter: ReporterConstructor = this.loadReporter(reporter)
+    const report: Report = new Reporter(options)
+    if (typeof report.execute !== 'function') {
+      throw this.createInvalidReporterError(reporter)
+    }
 
-    return new Reporter(options)
+    return report
   }
 
   /**
@@ -136,14 +140,25 @@ export default class IstanbulReportWriter {
     const exported: unknown =
       typeof loaded === 'function' ? loaded : (loaded as { default?: unknown }).default
     if (typeof exported !== 'function') {
-      throw new IstanbunError(
-        'INVALID_REPORTER',
-        `Reporter "${reporter}" does not export a reporter class`,
-        'Export a class that extends ReportBase from istanbul-lib-report as the default export.',
-      )
+      throw this.createInvalidReporterError(reporter)
     }
 
     return exported as ReporterConstructor
+  }
+
+  /**
+   * The error for a module that loads but is not a reporter.
+   *
+   * @param {string} reporter The package name or module path.
+   *
+   * @private
+   */
+  private createInvalidReporterError(reporter: string): IstanbunError {
+    return new IstanbunError(
+      'INVALID_REPORTER',
+      `Reporter "${reporter}" does not export a reporter class`,
+      'Export a class that extends ReportBase from istanbul-lib-report as the default export.',
+    )
   }
 
   /**

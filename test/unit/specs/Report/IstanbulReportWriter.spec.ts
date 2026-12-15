@@ -141,4 +141,21 @@ describe('@/Report/IstanbulReportWriter', (): void => {
     // Assert
     expect(caught.code).toBe('INVALID_REPORTER')
   })
+
+  it('should throw INVALID_REPORTER for a class without an execute method', (): void => {
+    // Arrange
+    const writer: IstanbulReportWriter = IstanbulReportWriter.create(
+      directory.path,
+      {},
+      FIXTURES_DIRECTORY,
+    )
+
+    // Act
+    const caught: IstanbunError = catchError((): void =>
+      writer.validate(['./reporters/NotAReporterClass.ts']),
+    )
+
+    // Assert
+    expect(caught.code).toBe('INVALID_REPORTER')
+  })
 })
