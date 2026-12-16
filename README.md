@@ -13,6 +13,10 @@ reporter: `html`, `text-summary`, `cobertura`, `clover`, `json`, `teamcity` and 
 istanbun is to Bun what [c8](https://github.com/bcoe/c8) is to Node: it does not instrument
 your code. Bun's native coverage feeds the Istanbul reporting stack.
 
+<div align="center">
+  <img src=".github/report.png" width="720" alt="Istanbul html coverage report of a bun test run">
+</div>
+
 ## Install
 
 ```bash
@@ -76,6 +80,47 @@ package or a path relative to the working directory, see [Custom reporters](#cus
 A repeated `--lcov` merges the files into one report: hit counts of the same source line are
 added up. Use it for sharded CI jobs. The `SF` paths in every file are resolved against the
 working directory, so all files must come from runs in the same directory.
+
+## CI recipes
+
+### GitLab CI
+
+The `cobertura` reporter gives GitLab the line coverage it shows in merge request diffs, and
+the `coverage` pattern reads the percentage from the `text-summary` output:
+
+```yaml
+test:
+  image: oven/bun:1
+  script:
+    - bun install --frozen-lockfile
+    - bunx istanbun --reporter text-summary --reporter cobertura
+  coverage: '/Lines\s*:\s*(\d+\.?\d*)%/'
+  artifacts:
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage/cobertura-coverage.xml
+```
+
+### GitHub Actions
+
+Print the summary in the job log and keep the html report as an artifact:
+
+```yaml
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bunx istanbun --reporter text-summary --reporter html
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage
+          path: coverage
+```
 
 ## Configuration
 
