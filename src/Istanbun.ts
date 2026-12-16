@@ -1,10 +1,8 @@
-import type { Istanbun as IstanbunTypes, Lcov } from '@@types/Istanbun'
+import type { Istanbun as IstanbunTypes } from '@@types/Istanbun'
 import { bunfigReader } from '@/Config/BunfigReader'
 import CoveragePlan from '@/Config/CoveragePlan'
-import { coverageMapFactory } from '@/Coverage/CoverageMapFactory'
-import { unloadedFileScanner } from '@/Coverage/UnloadedFileScanner'
+import CoverageCollector from '@/Coverage/CoverageCollector'
 import IstanbunError from '@/Errors/IstanbunError'
-import { lcovParser } from '@/Lcov/LcovParser'
 import IstanbulReportWriter from '@/Report/IstanbulReportWriter'
 import { reportOpener } from '@/Report/ReportOpener'
 import BunTestRunner from '@/Runner/BunTestRunner'
@@ -17,6 +15,7 @@ export default class Istanbun {
   private readonly workingDirectory: string
   private readonly plan: CoveragePlan
   private readonly reportWriter: IstanbulReportWriter
+  private readonly collector: CoverageCollector
   private readonly outputDirectory: string
   private htmlPageToOpen: string | undefined = undefined
   private ownLcovOutput: string | undefined = undefined
@@ -64,6 +63,7 @@ export default class Istanbun {
     this.workingDirectory = workingDirectory
     this.plan = plan
     this.outputDirectory = resolve(workingDirectory, plan.outputDirectory)
+    this.collector = CoverageCollector.create(plan, workingDirectory)
     if (options.open === true) {
       this.htmlPageToOpen = this.resolveHtmlPage(plan.reporters)
     }
@@ -148,58 +148,30 @@ export default class Istanbun {
   }
 
   /**
-   * One report cycle: read → parse → map → write → notify. Several files are concatenated; the
-   * coverage map merges records of the same source file. The `lcov` and `lcovonly` reporters
-   * write lcov.info into the output directory, which may be the directory the watcher is
-   * watching. A cycle that reads back what the previous cycle wrote is skipped, which stops
+   * One report cycle: read → collect → write → notify. The `lcov` and `lcovonly`
+   * reporters write lcov.info into the output directory, which may be the directory the watcher
+   * is watching. A cycle that reads back what the previous cycle wrote is skipped, which stops
    * that feedback loop without skipping a rerun that left the coverage unchanged.
    *
-   * @param {string[]} lcovPaths Absolute paths to lcov files.
+   * @param {string[]} inputPaths Absolute paths to lcov files.
    *
    * @private
    */
-  private async report(lcovPaths: string[]): Promise<void> {
-    const content: string = await this.readLcov(lcovPaths)
+  private async report(inputPaths: string[]): Promise<void> {
+    const contents: string[] = await this.readInputs(inputPaths)
+    const content: string = contents.join('\n')
     if (content === this.ownLcovOutput) {
       return
     }
 
-    const records: Lcov.FileRecord[] = lcovParser.parse(content)
-    const coverageMap: CoverageMap = coverageMapFactory.create(
-      [...records, ...this.findUnloadedFiles(records)],
-      this.workingDirectory,
-    )
+    const coverageMap: CoverageMap = this.collector.collect(contents)
     this.reportWriter.write(coverageMap, this.plan.reporters)
     this.lastCoverageMap = coverageMap
     this.options.onReport?.(coverageMap)
     this.openHtmlPageOnce()
 
-    const written: string = await this.readLcov(lcovPaths)
+    const written: string = (await this.readInputs(inputPaths)).join('\n')
     this.ownLcovOutput = written === content ? undefined : written
-  }
-
-  /**
-   * The source files that match the `all` globs and have no record of their own.
-   *
-   * @param {Lcov.FileRecord[]} records The records from the lcov files.
-   *
-   * @private
-   */
-  private findUnloadedFiles(records: Lcov.FileRecord[]): Lcov.FileRecord[] {
-    if (this.plan.all.length === 0) {
-      return []
-    }
-
-    const loadedPaths: Set<string> = new Set<string>(
-      records.map((record: Lcov.FileRecord): string => resolve(this.workingDirectory, record.path)),
-    )
-
-    return unloadedFileScanner.scan(
-      this.plan.all,
-      this.plan.ignoredPaths,
-      this.workingDirectory,
-      loadedPaths,
-    )
   }
 
   /**
@@ -217,17 +189,15 @@ export default class Istanbun {
   }
 
   /**
-   * Read the lcov files as one text.
+   * Read the content of every coverage file.
    *
-   * @param {string[]} lcovPaths Absolute paths to lcov files.
+   * @param {string[]} inputPaths Absolute paths to lcov files.
    *
    * @private
    */
-  private async readLcov(lcovPaths: string[]): Promise<string> {
-    const contents: string[] = await Promise.all(
-      lcovPaths.map((lcovPath: string): Promise<string> => Bun.file(lcovPath).text()),
+  private readInputs(inputPaths: string[]): Promise<string[]> {
+    return Promise.all(
+      inputPaths.map((inputPath: string): Promise<string> => Bun.file(inputPath).text()),
     )
-
-    return contents.join('\n')
   }
 }
