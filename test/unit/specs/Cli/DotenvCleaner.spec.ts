@@ -2,7 +2,7 @@ import DotenvCleaner from '@/Cli/DotenvCleaner'
 import { FIXTURE_PROJECT_DIRECTORY } from '#test/helpers/Fixtures'
 import TemporaryDirectory from '#test/helpers/TemporaryDirectory'
 import { afterEach, beforeEach, describe, expect, it, mock, spyOn, type Mock } from 'bun:test'
-import { readFileSync } from 'node:fs'
+import * as fileSystem from 'node:fs'
 import { join } from 'node:path'
 
 const BIN_PATH: string = join(import.meta.dir, '..', '..', '..', '..', 'bin', 'istanbun.ts')
@@ -39,7 +39,7 @@ describe('@/Cli/DotenvCleaner', (): void => {
       env: environment,
     })
 
-    return JSON.parse(readFileSync(join(project.path, 'environment.json'), 'utf8'))
+    return JSON.parse(fileSystem.readFileSync(join(project.path, 'environment.json'), 'utf8'))
   }
 
   beforeEach((): void => {
@@ -74,9 +74,12 @@ describe('@/Cli/DotenvCleaner', (): void => {
   })
 
   it('should warn and remove nothing when the real environment cannot be checked', (): void => {
-    // Arrange: the other platform's check cannot work here (no /proc on macOS, no libc.dylib on Linux).
-    const otherPlatform: NodeJS.Platform = REAL_PLATFORM === 'darwin' ? 'linux' : 'darwin'
-    Object.defineProperty(process, 'platform', { value: otherPlatform })
+    // Arrange: an unreadable /proc fails on every platform. Switching a Linux host to the macOS
+    // check would not: musl opens libc.dylib as its own libc.
+    Object.defineProperty(process, 'platform', { value: 'linux' })
+    spyOn(fileSystem, 'readFileSync').mockImplementation((): never => {
+      throw new Error('EACCES')
+    })
     const stderrSpy: Mock<typeof process.stderr.write> = spyOn(
       process.stderr,
       'write',
