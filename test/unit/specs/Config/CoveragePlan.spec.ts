@@ -101,6 +101,33 @@ describe('@/Config/CoveragePlan', (): void => {
     },
   )
 
+  it.each<[string, unknown]>([
+    ['lines', 0.9],
+    ['lines', '90'],
+    ['functons', 90],
+  ])(
+    'should reject the threshold %s = %p from bunfig.toml',
+    (metric: string, value: unknown): void => {
+      // Arrange
+      const bunfig: Bunfig.Config = {
+        test: {},
+        istanbun: { thresholds: { [metric]: value } as Bunfig.IstanbunSection['thresholds'] },
+      }
+
+      // Act & Assert
+      expect((): CoveragePlan => CoveragePlan.create(bunfig, {})).toThrow(
+        `Threshold ${metric} = ${JSON.stringify(value)} is not a percentage for a metric`,
+      )
+    },
+  )
+
+  it('should accept thresholds from 1 to 100, zero and the hint switch', (): void => {
+    expect(
+      CoveragePlan.create(EMPTY_BUNFIG, { thresholds: { lines: 90, branches: 0, hint: true } })
+        .thresholds,
+    ).toEqual({ lines: 90, branches: 0, hint: true })
+  })
+
   it('should throw INVALID_REPORTER_LIST for an empty reporter list', (): void => {
     expect((): CoveragePlan => CoveragePlan.create(EMPTY_BUNFIG, { reporters: [] })).toThrow(
       'At least one reporter is required',

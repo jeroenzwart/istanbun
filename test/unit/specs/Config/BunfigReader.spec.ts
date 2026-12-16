@@ -56,7 +56,6 @@ describe('@/Config/BunfigReader', (): void => {
         '',
         '[istanbun.thresholds]',
         'lines = 90',
-        'functions = "many"',
         'hint = true',
       ].join('\n'),
     )

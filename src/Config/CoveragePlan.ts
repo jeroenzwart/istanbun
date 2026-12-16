@@ -1,4 +1,5 @@
 import type { Bunfig, Istanbun } from '@@types/Istanbun'
+import { METRICS } from '@/Coverage/ThresholdChecker'
 import IstanbunError from '@/Errors/IstanbunError'
 
 const COVERAGE_DIRECTORY_FLAG: string = '--coverage-dir'
@@ -44,6 +45,7 @@ export default class CoveragePlan {
    * @param {Istanbun.Options} options The caller's options.
    *
    * @throws {IstanbunError} INVALID_REPORTER_LIST when the reporter list is empty.
+   * @throws {IstanbunError} INVALID_THRESHOLD when a threshold is not a percentage for a metric.
    * @throws {IstanbunError} COVERAGE_DIRECTORY_ARGUMENT when bun test gets --coverage-dir.
    * @throws {IstanbunError} LCOV_REPORTER_NOT_CONFIGURED when bunfig pins reporters without lcov.
    *
@@ -62,6 +64,7 @@ export default class CoveragePlan {
     this.all = options.all ?? bunfig.istanbun.all ?? []
     this.include = options.include ?? bunfig.istanbun.include ?? []
     this.thresholds = options.thresholds ?? bunfig.istanbun.thresholds ?? {}
+    this.rejectInvalidThresholds()
     this.ignoredPaths = bunfig.test.coveragePathIgnorePatterns ?? []
     this.lcovDirectory = bunfig.test.coverageDir
 
@@ -70,6 +73,30 @@ export default class CoveragePlan {
       this.rejectCoverageDirectoryArgument(options.bunTestArguments ?? [])
     }
     this.bunTestFlags = this.resolveBunTestFlags(bunfig.test, willRunBunTest)
+  }
+
+  /**
+   * A threshold that is silently left out would let a run pass that should fail. A number
+   * between 0 and 1 is a fraction, as Bun's own coverageThreshold takes, and not a percentage.
+   *
+   * @throws {IstanbunError} INVALID_THRESHOLD
+   *
+   * @private
+   */
+  private rejectInvalidThresholds(): void {
+    for (const [metric, value] of Object.entries(this.thresholds) as [string, unknown][]) {
+      const isMetric: boolean = (METRICS as string[]).includes(metric)
+      const isPercentage: boolean = typeof value === 'number' && (value === 0 || value >= 1)
+      if (metric === 'hint' || (isMetric === true && isPercentage === true)) {
+        continue
+      }
+
+      throw new IstanbunError(
+        'INVALID_THRESHOLD',
+        `Threshold ${metric} = ${JSON.stringify(value)} is not a percentage for a metric`,
+        `Use ${METRICS.join(', ')} with a percentage, such as 90.`,
+      )
+    }
   }
 
   /**

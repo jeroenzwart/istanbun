@@ -1,7 +1,7 @@
 import type { Istanbun } from '@@types/Istanbun'
 import type { CoverageSummary } from 'istanbul-lib-coverage'
 
-const METRICS: Istanbun.Metric[] = ['statements', 'branches', 'functions', 'lines']
+export const METRICS: Istanbun.Metric[] = ['statements', 'branches', 'functions', 'lines']
 
 export default class ThresholdChecker {
   /**

@@ -125,7 +125,7 @@ export default class BunfigReader {
   }
 
   /**
-   * Read `[istanbun.thresholds]`: a number per metric and the `hint` switch; other entries are ignored.
+   * Read `[istanbun.thresholds]` as it is; the plan checks the entries.
    *
    * @param {Table} istanbun The [istanbun] table.
    *
@@ -136,15 +136,7 @@ export default class BunfigReader {
       return undefined
     }
 
-    const table: Table = this.readTable(istanbun, 'thresholds')
-    const thresholds: Record<string, number> = {}
-    for (const [metric, value] of Object.entries(table)) {
-      if (typeof value === 'number') {
-        thresholds[metric] = value
-      }
-    }
-
-    return { ...thresholds, hint: table.hint === true }
+    return this.readTable(istanbun, 'thresholds') as Istanbun.Thresholds
   }
 
   /**
