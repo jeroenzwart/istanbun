@@ -17,6 +17,20 @@ your code. Bun's native coverage feeds the Istanbul reporting stack.
   <img src=".github/report.png" width="720" alt="Istanbul html coverage report of a bun test run">
 </div>
 
+## Features
+
+- Every Istanbul reporter, a `markdown` table for job summaries and pull requests, and
+  [your own reporters](#custom-reporters).
+- [`--all`](#usage): also count the source files no test loaded.
+- [Thresholds](#thresholds) for all files together, with a message that names the metric.
+- [`--changed-since`](#usage): the coverage of the lines you changed since a branch.
+- [`--lcov`](#usage): merge lcov and Istanbul json files, from CI shards or the packages of a
+  monorepo.
+- [`--include`](#usage) and [ignore comments](#ignoring-code) to leave code out of the report.
+- `--watch` and `--open` for local work.
+- [CI recipes](#ci-recipes) for GitLab, GitHub Actions, GitHub code coverage and a badge.
+- Configuration in [`bunfig.toml`](#configuration) and a [programmatic API](#programmatic-api).
+
 ## Install
 
 ```bash
@@ -29,21 +43,21 @@ The package installs an `istanbun` command. Without installing, run it with
 ## Usage
 
 ```bash
-bunx istanbun                                       # bun test --coverage, Istanbul text table
+bunx istanbun                                            # bun test --coverage, Istanbul text table
 bunx istanbun --reporter html --reporter text-summary
 bunx istanbun --reporter cobertura --output-dir reports/coverage
-bunx istanbun test/unit --bail                      # non-istanbun arguments go to bun test
-bunx istanbun --reporter html -- --bail             # everything after -- goes to bun test
-bunx istanbun --lcov coverage/lcov.info --reporter json   # convert an existing lcov file
-bunx istanbun --lcov shard-1.info --lcov shard-2.info     # merge several lcov files into one report
-bunx istanbun --lcov coverage/coverage-final.json         # Istanbul json files work too
-bunx istanbun --reporter ./reporters/markdown.ts          # a custom reporter module
-bunx istanbun --watch --reporter html               # re-render after every bun test rerun
-bunx istanbun --reporter html --open                # open the html report when it is written
-bunx istanbun --all 'src/**/*.ts'                   # also list source files no test loaded
-bunx istanbun --include 'src/**/*.ts'               # leave everything else out of the report
-bunx istanbun --changed-since origin/main           # also print the coverage of the changed lines
-bunx istanbun --reporter markdown                   # coverage/coverage.md, for a job summary
+bunx istanbun test/unit --bail                           # non-istanbun arguments go to bun test
+bunx istanbun --reporter html -- --bail                  # everything after -- goes to bun test
+bunx istanbun --lcov coverage/lcov.info --reporter json  # convert an existing lcov file
+bunx istanbun --lcov shard-1.info --lcov shard-2.info    # merge several lcov files into one report
+bunx istanbun --lcov coverage/coverage-final.json        # Istanbul json files work too
+bunx istanbun --reporter ./reporters/markdown.ts         # a custom reporter module
+bunx istanbun --watch --reporter html                    # re-render after every bun test rerun
+bunx istanbun --reporter html --open                     # open the html report when it is written
+bunx istanbun --all 'src/**/*.ts'                        # also list source files no test loaded
+bunx istanbun --include 'src/**/*.ts'                    # leave everything else out of the report
+bunx istanbun --changed-since origin/main                # also print the coverage of the changed lines
+bunx istanbun --reporter markdown                        # coverage/coverage.md, for a job summary
 ```
 
 | Flag                             | Default    | Meaning                                                  |
@@ -77,14 +91,14 @@ is written. Use `--output-dir` for the report directory, or set `[test].coverage
 `bunfig.toml`.
 
 The exit code is the exit code of `bun test`, so a failing suite still fails your CI. With
-`--lcov` the exit code is `0`. When the tests pass and the coverage stays below a
-[threshold](#thresholds), the exit code is `1`. An istanbun flag without its value, an
-unknown reporter, `--watch` combined with `--lcov`, a missing `--lcov` file, a
-`--coverage-dir` argument, `--open` without an html reporter, a `--changed-since` reference
-git cannot compare with or a `bunfig.toml` that cannot produce lcov output exit with `2`
-before any test runs. When a run loads no source
-file at all, Bun writes no coverage; istanbun then prints a notice, writes no reports and still
-returns the exit code of `bun test`.
+`--lcov` the exit code is `0`. In both cases a coverage below a [threshold](#thresholds)
+turns an exit code of `0` into `1`. An istanbun flag without its value, an unknown reporter,
+`--watch` combined with `--lcov`, a missing `--lcov` file, a `--coverage-dir` argument,
+`--open` without an html reporter, a `--changed-since` reference git cannot compare with, a
+threshold that is not a percentage or a `bunfig.toml` that cannot produce lcov output exit
+with `2` before any test runs. When a
+run loads no source file at all, Bun writes no coverage; istanbun then prints a notice,
+writes no reports and still returns the exit code of `bun test`.
 
 Reporter names: `clover`, `cobertura`, `html`, `html-spa`, `json`, `json-summary`, `lcov`,
 `lcovonly`, `markdown`, `teamcity`, `text`, `text-lcov`, `text-summary`. Any other name is
@@ -96,6 +110,7 @@ table with one row per file to `coverage.md` in the output directory. A metric w
 anything to cover shows a dash instead of Istanbul's `100%`. With the reporter option
 `compare` set to the `coverage-summary.json` of an earlier run, such as the one of your main
 branch, the row for all files shows the difference in percentage points: `82.5% (33/40, +1.4)`.
+The path is relative to the working directory.
 The `json-summary` reporter writes that file. When it is missing, istanbun warns and writes
 the table without differences.
 
@@ -115,7 +130,7 @@ and prints the coverage of the lines you added or changed:
 `Patch coverage: 84% (42/50 changed lines since origin/main)`. Only lines that hold code
 count. The `markdown` reporter shows the same line above its table. Git needs the history
 for this, so use `fetch-depth: 0` with `actions/checkout`. Files git does not track yet are
-not counted.
+not counted. This needs git 2.30 or newer.
 
 `--open` opens the page of the `html`, `html-spa` or `lcov` reporter with your default
 browser, once per run. Where nothing can open it, as in CI, istanbun prints a warning.
@@ -142,12 +157,17 @@ hint = true        # optional: tell when a threshold can be raised
 ```
 
 A threshold is the minimum percentage for all files together, per metric: `lines`,
-`functions`, `statements` or `branches`. When the coverage stays below one, istanbun names
-the metric on stderr and the run exits with `1`:
+`functions`, `statements` or `branches`. It is a percentage such as `90`, not a fraction such
+as `0.9`; istanbun stops on a fraction, on a value that is not a number and on a metric it
+does not know. When the coverage stays below a threshold, istanbun names the metric on stderr
+and the run exits with `1`:
 
 ```
 istanbun: Coverage for lines (87.5%) does not meet the threshold (90%)
 ```
+
+Bun reports no branches, so a `branches` threshold always passes, and `statements` equals
+`lines`; see [Known limitations](#known-limitations). The thresholds also apply with `--lcov`.
 
 Bun's own `[test].coverageThreshold` works differently: Bun applies it to every file on its
 own and does not count the files `--all` adds. With `hint = true` istanbun also tells when
@@ -159,20 +179,25 @@ the coverage is a whole percent or more above a threshold, so you can raise it:
 istanbun leaves out the code your source files mark with the comments of c8 and Istanbul:
 
 ```typescript
-/* istanbul ignore file */ // anywhere in the file: leave the whole file out
+// Anywhere in the file: leave the whole file out.
+/* istanbul ignore file */
 
-/* c8 ignore next */ // the next line
-/* c8 ignore next 3 */ // the next three lines
-const fallback = load() /* c8 ignore next */ // after code: this line only
+// On its own line: the next line, or the next three lines.
+/* c8 ignore next */
+/* c8 ignore next 3 */
 
+// After code: this line only.
+const fallback = load() /* c8 ignore next */
+
+// Every line up to and including the stop comment.
 /* c8 ignore start */
-// every line up to and including the stop comment
 /* c8 ignore stop */
 ```
 
 The comments work on whole lines, as in c8. The function totals of a file come from Bun and
 do not change. `istanbul ignore next` is not supported: it ignores a statement, and Bun's
-coverage has lines only.
+coverage has lines only. The comments apply to lcov input; an Istanbul json file passed with
+`--lcov` is taken as it is.
 
 ## CI recipes
 
@@ -219,8 +244,9 @@ jobs:
 ```
 
 To put the same table in a comment on the pull request, give the job the permission
-`pull-requests: write` and add a step. `--edit-last` updates the last comment of the workflow
-instead of adding a new one on every push:
+`pull-requests: write` and add a step. `--edit-last` updates the last comment of the
+workflow's account instead of adding a new one on every push, so use it where no other
+workflow comments on pull requests:
 
 ```yaml
 - run: gh pr comment "$NUMBER" --body-file coverage/coverage.md --edit-last --create-if-none
@@ -398,14 +424,14 @@ const result = await Istanbun.create({
   onReport: coverageMap => console.log(coverageMap.getCoverageSummary().lines.pct),
 }).run()
 
-result.exitCode // exit code of bun test
+result.exitCode // exit code of bun test, or 1 when the coverage misses a threshold
 result.coverageMap // istanbul-lib-coverage CoverageMap
 ```
 
 Options: `reporters`, `outputDirectory`, `reporterOptions`, `watermarks`, `all`, `include`,
 `thresholds`, `changedSince`, `open`, `bunTestArguments`, `lcovPath` (one path or a list to
-merge), `watch`, `workingDirectory` and `onReport`. Unset options fall back to `bunfig.toml` as described
-above. In watch mode `run()` resolves when `bun test` exits and `onReport` is called after
+merge), `watch`, `workingDirectory` and `onReport`. Unset options fall back to `bunfig.toml`
+as described above. In watch mode `run()` resolves when `bun test` exits and `onReport` is called after
 every rerun. Configuration errors throw an `IstanbunError` with a `code` such as
 `UNKNOWN_REPORTER` or `LCOV_REPORTER_NOT_CONFIGURED` and an optional `hint`.
 

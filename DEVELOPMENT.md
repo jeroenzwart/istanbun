@@ -77,6 +77,7 @@ test/
   helpers/               Shared test helpers, imported as #test/helpers/*
   fixtures/              Fixture project and lcov files
 docs/superpowers/        Design spec and implementation plan
+docs/feature-research/   Market and user research behind the features
 .github/
   workflows/             Checks (checks.yml), CodeQL analysis (codeql.yml) and npm publishing (publish.yml)
   actions/setup/         Shared job setup: Bun, cached dependencies
@@ -149,7 +150,8 @@ bun run test:alpine   # Alpine (musl)
 ```
 
 Both mount the repository and keep `node_modules` inside the container, so the Linux install
-does not replace the macOS binaries on your machine.
+does not replace the macOS binaries on your machine. The images have no git, so the specs of
+the patch coverage are skipped there; the workflow on GitHub runs them.
 
 The Checks workflow (`.github/workflows/checks.yml`) runs `format`, `lint`, `typecheck`, `test`, `declutter` and
 `complexity` as parallel jobs; `build` waits for all six, then builds and smoke-tests the CLI
