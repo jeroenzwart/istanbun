@@ -10,6 +10,8 @@ export default class CoveragePlan {
   public readonly outputDirectory: string
   /** Options per reporter name after options → [istanbun.reporterOptions] precedence. */
   public readonly reporterOptions: Istanbun.ReporterOptions
+  /** Watermarks after options → [istanbun.watermarks] precedence; Istanbul fills in the rest. */
+  public readonly watermarks: Istanbun.Watermarks
   /** Flags to add to `bun test`, without `--coverage-dir` (the runner adds it when needed). */
   public readonly bunTestFlags: string[]
   /** Where Bun will write lcov.info, or undefined when the runner must create a temporary directory. */
@@ -48,6 +50,7 @@ export default class CoveragePlan {
     this.outputDirectory =
       options.outputDirectory ?? bunfig.istanbun.outputDir ?? bunfig.test.coverageDir ?? 'coverage'
     this.reporterOptions = options.reporterOptions ?? bunfig.istanbun.reporterOptions ?? {}
+    this.watermarks = options.watermarks ?? bunfig.istanbun.watermarks ?? {}
     this.lcovDirectory = bunfig.test.coverageDir
 
     const willRunBunTest: boolean = options.lcovPath === undefined

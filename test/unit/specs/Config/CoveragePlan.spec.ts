@@ -126,4 +126,21 @@ describe('@/Config/CoveragePlan', (): void => {
     expect(fromIstanbunTable.reporterOptions).toEqual({ html: { skipFull: true } })
     expect(fromDefault.reporterOptions).toEqual({})
   })
+
+  it('should prefer the watermarks from the options over [istanbun]', (): void => {
+    // Arrange
+    const bunfig: Bunfig.Config = { test: {}, istanbun: { watermarks: { lines: [60, 90] } } }
+
+    // Act
+    const fromOptions: CoveragePlan = CoveragePlan.create(bunfig, {
+      watermarks: { lines: [70, 95] },
+    })
+    const fromIstanbunTable: CoveragePlan = CoveragePlan.create(bunfig, {})
+    const fromDefault: CoveragePlan = CoveragePlan.create(EMPTY_BUNFIG, {})
+
+    // Assert
+    expect(fromOptions.watermarks).toEqual({ lines: [70, 95] })
+    expect(fromIstanbunTable.watermarks).toEqual({ lines: [60, 90] })
+    expect(fromDefault.watermarks).toEqual({})
+  })
 })

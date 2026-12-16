@@ -136,6 +136,10 @@ coverageDir = "coverage"              # Bun's own setting
 reporters = ["html", "text-summary"]
 outputDir = "coverage"
 
+[istanbun.watermarks]                 # below the first number is low, from the second is high
+lines = [60, 90]
+statements = [60, 90]
+
 [istanbun.reporterOptions.html]
 skipFull = true                       # hide files with 100% coverage
 
@@ -145,6 +149,10 @@ maxCols = 120
 
 Precedence for reporters and the output directory: CLI flag, then `[istanbun]`, then
 `[test].coverageDir` (output directory only), then the built-in defaults.
+
+`[istanbun.watermarks]` sets where the html and text reports change colour, per metric:
+`statements`, `functions`, `branches` and `lines`. A metric you leave out keeps Istanbul's
+`[50, 80]`.
 
 `[istanbun.reporterOptions.<reporter>]` holds the options for one reporter, keyed by the
 name used in `reporters`. They are passed to the reporter as they are; see the
@@ -237,8 +245,9 @@ result.exitCode // exit code of bun test
 result.coverageMap // istanbul-lib-coverage CoverageMap
 ```
 
-Options: `reporters`, `outputDirectory`, `reporterOptions`, `bunTestArguments`, `lcovPath`
-(one path or a list to merge), `watch`, `workingDirectory` and `onReport`. Unset options fall back to `bunfig.toml` as described
+Options: `reporters`, `outputDirectory`, `reporterOptions`, `watermarks`,
+`bunTestArguments`, `lcovPath` (one path or a list to merge), `watch`, `workingDirectory` and
+`onReport`. Unset options fall back to `bunfig.toml` as described
 above. In watch mode `run()` resolves when `bun test` exits and `onReport` is called after
 every rerun. Configuration errors throw an `IstanbunError` with a `code` such as
 `UNKNOWN_REPORTER` or `LCOV_REPORTER_NOT_CONFIGURED` and an optional `hint`.

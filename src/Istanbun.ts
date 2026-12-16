@@ -62,6 +62,7 @@ export default class Istanbun {
       resolve(workingDirectory, plan.outputDirectory),
       plan.reporterOptions,
       workingDirectory,
+      plan.watermarks,
     )
     this.reportWriter.validate(plan.reporters)
   }

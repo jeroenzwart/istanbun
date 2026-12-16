@@ -27,6 +27,7 @@ export default class IstanbulReportWriter {
   private readonly outputDirectory: string
   private readonly reporterOptions: Istanbun.ReporterOptions
   private readonly workingDirectory: string
+  private readonly watermarks: Istanbun.Watermarks
 
   /**
    * Create a writer for the given output directory.
@@ -34,6 +35,7 @@ export default class IstanbulReportWriter {
    * @param {string} outputDirectory Absolute directory for file-based reporters.
    * @param {Istanbun.ReporterOptions} reporterOptions Options per reporter name.
    * @param {string} workingDirectory Directory custom reporter modules are resolved from.
+   * @param {Istanbun.Watermarks} watermarks Low and high percentage per metric.
    *
    * @public
    */
@@ -41,16 +43,18 @@ export default class IstanbulReportWriter {
     outputDirectory: string,
     reporterOptions: Istanbun.ReporterOptions,
     workingDirectory: string,
+    watermarks: Istanbun.Watermarks = {},
   ): IstanbulReportWriter {
-    return new IstanbulReportWriter(outputDirectory, reporterOptions, workingDirectory)
+    return new IstanbulReportWriter(outputDirectory, reporterOptions, workingDirectory, watermarks)
   }
 
   /**
-   * Store the output directory, the reporter options and the working directory.
+   * Store the output directory, the reporter options, the working directory and the watermarks.
    *
    * @param {string} outputDirectory Absolute directory for file-based reporters.
    * @param {Istanbun.ReporterOptions} reporterOptions Options per reporter name.
    * @param {string} workingDirectory Directory custom reporter modules are resolved from.
+   * @param {Istanbun.Watermarks} watermarks Low and high percentage per metric.
    *
    * @public
    */
@@ -58,10 +62,12 @@ export default class IstanbulReportWriter {
     outputDirectory: string,
     reporterOptions: Istanbun.ReporterOptions,
     workingDirectory: string,
+    watermarks: Istanbun.Watermarks,
   ) {
     this.outputDirectory = outputDirectory
     this.reporterOptions = reporterOptions
     this.workingDirectory = workingDirectory
+    this.watermarks = watermarks
   }
 
   /**
@@ -93,6 +99,8 @@ export default class IstanbulReportWriter {
       dir: this.outputDirectory,
       coverageMap,
       defaultSummarizer: 'nested',
+      // A copy: Istanbul writes its defaults into the object it is given.
+      watermarks: { ...this.watermarks },
     })
 
     for (const reporter of reporters) {

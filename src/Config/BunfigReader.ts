@@ -34,6 +34,7 @@ export default class BunfigReader {
         reporters: this.readStringList(istanbun, 'reporters'),
         outputDir: this.readString(istanbun, 'outputDir'),
         reporterOptions: this.readReporterOptions(istanbun),
+        watermarks: this.readWatermarks(istanbun),
       },
     }
   }
@@ -95,6 +96,43 @@ export default class BunfigReader {
     }
 
     return reporterOptions
+  }
+
+  /**
+   * Read `[istanbun.watermarks]`; entries that are not a pair of numbers are ignored.
+   *
+   * @param {Table} istanbun The [istanbun] table.
+   *
+   * @private
+   */
+  private readWatermarks(istanbun: Table): Istanbun.Watermarks | undefined {
+    if (istanbun.watermarks === undefined) {
+      return undefined
+    }
+
+    const watermarks: Record<string, [number, number]> = {}
+    for (const [metric, value] of Object.entries(this.readTable(istanbun, 'watermarks'))) {
+      if (this.isNumberPair(value) === true) {
+        watermarks[metric] = value
+      }
+    }
+
+    return watermarks
+  }
+
+  /**
+   * Whether the value is a list of exactly two numbers.
+   *
+   * @param {unknown} value The value to check.
+   *
+   * @private
+   */
+  private isNumberPair(value: unknown): value is [number, number] {
+    return (
+      Array.isArray(value) &&
+      value.length === 2 &&
+      value.every((item: unknown): boolean => typeof item === 'number')
+    )
   }
 
   /**

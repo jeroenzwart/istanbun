@@ -102,4 +102,18 @@ describe('@/Config/BunfigReader', (): void => {
     // Assert
     expect(config.istanbun.reporterOptions).toEqual({ html: { skipFull: true } })
   })
+
+  it('should read the watermarks and drop entries that are not two numbers', (): void => {
+    // Arrange
+    directory.write(
+      'bunfig.toml',
+      '[istanbun.watermarks]\nlines = [60, 90]\nstatements = [60]\nfunctions = "high"\n',
+    )
+
+    // Act
+    const config: Bunfig.Config = reader.read(directory.path)
+
+    // Assert
+    expect(config.istanbun.watermarks).toEqual({ lines: [60, 90] })
+  })
 })

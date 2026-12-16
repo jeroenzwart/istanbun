@@ -158,4 +158,28 @@ describe('@/Report/IstanbulReportWriter', (): void => {
     // Assert
     expect(caught.code).toBe('INVALID_REPORTER')
   })
+
+  it.each<[string, [number, number]]>([
+    ['high', [10, 20]],
+    ['low', [98, 99]],
+  ])(
+    'should rate the coverage as %s with the watermarks %p',
+    (rating: string, watermark: [number, number]): void => {
+      // Arrange
+      const writer: IstanbulReportWriter = IstanbulReportWriter.create(
+        directory.path,
+        {},
+        directory.path,
+        { statements: watermark },
+      )
+
+      // Act
+      writer.write(createCoverageMap(), ['html'])
+
+      // Assert
+      expect(readFileSync(join(directory.path, 'index.html'), 'utf8')).toContain(
+        `status-line ${rating}`,
+      )
+    },
+  )
 })

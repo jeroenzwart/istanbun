@@ -8,6 +8,8 @@ export namespace Istanbun {
     outputDirectory?: string
     /** Options per reporter name, e.g. `{ html: { skipFull: true } }`; falls back to `[istanbun.reporterOptions]`. */
     reporterOptions?: ReporterOptions
+    /** Low and high percentage per metric for the colours in the reports, e.g. `{ lines: [60, 90] }`; falls back to `[istanbun.watermarks]`. */
+    watermarks?: Watermarks
     /** Arguments passed through to `bun test`. */
     bunTestArguments?: string[]
     /** Convert these lcov files (merged into one report) instead of running `bun test`. */
@@ -26,6 +28,10 @@ export namespace Istanbun {
   }
 
   export type ReporterOptions = Record<string, Record<string, unknown>>
+
+  export type Watermarks = Partial<
+    Record<'statements' | 'functions' | 'branches' | 'lines', [number, number]>
+  >
 
   export type ReportListener = (coverageMap: CoverageMap) => void
 
@@ -76,6 +82,7 @@ export namespace Bunfig {
     reporters?: string[]
     outputDir?: string
     reporterOptions?: Istanbun.ReporterOptions
+    watermarks?: Istanbun.Watermarks
   }
 }
 
