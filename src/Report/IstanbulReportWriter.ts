@@ -133,7 +133,7 @@ export default class IstanbulReportWriter {
 
     const OwnReporter: ReporterConstructor | undefined = OWN_REPORTERS[reporter]
     if (OwnReporter !== undefined) {
-      return new OwnReporter({ ...options, notes })
+      return new OwnReporter({ ...options, notes, workingDirectory: this.workingDirectory })
     }
 
     const Reporter: ReporterConstructor = this.loadReporter(reporter)

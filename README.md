@@ -91,7 +91,11 @@ resolved as a package or a path relative to the working directory, see
 
 `markdown` is istanbun's own reporter; the others come from istanbul-reports. It writes a
 table with one row per file to `coverage.md` in the output directory. A metric without
-anything to cover shows a dash instead of Istanbul's `100%`.
+anything to cover shows a dash instead of Istanbul's `100%`. With the reporter option
+`compare` set to the `coverage-summary.json` of an earlier run, such as the one of your main
+branch, the row for all files shows the difference in percentage points: `82.5% (33/40, +1.4)`.
+The `json-summary` reporter writes that file. When it is missing, istanbun warns and writes
+the table without differences.
 
 `--all` adds the source files that match the glob and that no test loaded. Bun writes no
 coverage for those, so without it they do not count at all. Quote the glob, or your shell
@@ -208,6 +212,9 @@ skipFull = true                       # hide files with 100% coverage
 
 [istanbun.reporterOptions.text]
 maxCols = 120
+
+[istanbun.reporterOptions.markdown]
+compare = "base/coverage-summary.json"   # show the difference with an earlier run
 ```
 
 Precedence for reporters and the output directory: CLI flag, then `[istanbun]`, then

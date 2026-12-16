@@ -4,7 +4,7 @@ import { lcovParser } from '@/Lcov/LcovParser'
 import IstanbulReportWriter from '@/Report/IstanbulReportWriter'
 import { FIXTURES_DIRECTORY, readLcovFixture } from '#test/helpers/Fixtures'
 import TemporaryDirectory from '#test/helpers/TemporaryDirectory'
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, it, mock, spyOn, type Mock } from 'bun:test'
 import type { CoverageMap } from 'istanbul-lib-coverage'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -17,6 +17,7 @@ describe('@/Report/IstanbulReportWriter', (): void => {
   })
 
   afterEach((): void => {
+    mock.restore()
     directory.remove()
   })
 
@@ -208,11 +209,22 @@ describe('@/Report/IstanbulReportWriter', (): void => {
     )
   })
 
-  it('should show the notes above the table in the markdown', (): void => {
-    // Arrange
+  it('should show the notes and the difference with an earlier run in the markdown', (): void => {
+    // Arrange: branches have nothing to cover, so they show no difference.
+    directory.write(
+      'base.json',
+      JSON.stringify({
+        total: {
+          lines: { pct: 44.44 },
+          functions: { pct: 62.5 },
+          branches: { pct: 80 },
+          statements: { pct: 40 },
+        },
+      }),
+    )
     const writer: IstanbulReportWriter = IstanbulReportWriter.create(
       directory.path,
-      {},
+      { markdown: { compare: 'base.json' } },
       directory.path,
     )
 
@@ -227,7 +239,31 @@ describe('@/Report/IstanbulReportWriter', (): void => {
       '',
       '| File | Statements | Branches | Functions | Lines | Uncovered lines |',
       '| --- | ---: | ---: | ---: | ---: | --- |',
-      '| **All files** | 44.44% (4/9) | – | 50% (1/2) | 44.44% (4/9) | |',
+      '| **All files** | 44.44% (4/9, +4.44) | – | 50% (1/2, -12.5) | 44.44% (4/9, ±0) | |',
     ])
+  })
+
+  it('should warn and write the markdown when the run to compare with is missing', (): void => {
+    // Arrange
+    const stderr: Mock<typeof process.stderr.write> = spyOn(
+      process.stderr,
+      'write',
+    ).mockReturnValue(true)
+    const writer: IstanbulReportWriter = IstanbulReportWriter.create(
+      directory.path,
+      { markdown: { compare: 'missing.json' } },
+      directory.path,
+    )
+
+    // Act
+    writer.write(createCoverageMap(), ['markdown'])
+
+    // Assert
+    expect(stderr).toHaveBeenCalledWith(
+      'istanbun: could not read the coverage summary to compare with (missing.json)\n',
+    )
+    expect(readFileSync(join(directory.path, 'coverage.md'), 'utf8')).toContain(
+      '| **All files** | 44.44% (4/9) | – | 50% (1/2) | 44.44% (4/9) | |',
+    )
   })
 })
