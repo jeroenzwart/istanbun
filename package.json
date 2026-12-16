@@ -4,12 +4,23 @@
   "description": "Istanbul coverage reporters for bun test",
   "keywords": [
     "bun",
+    "bun-test",
+    "c8",
+    "clover",
+    "cobertura",
+    "code-coverage",
     "coverage",
+    "html",
     "istanbul",
     "lcov",
+    "nyc",
     "reporter",
     "test"
   ],
+  "homepage": "https://github.com/jeroenzwart/istanbun#readme",
+  "bugs": {
+    "url": "https://github.com/jeroenzwart/istanbun/issues"
+  },
   "license": "MIT",
   "repository": {
     "type": "git",
