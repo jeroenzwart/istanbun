@@ -95,10 +95,14 @@ export default class PatchCoverageCalculator {
         continue
       }
 
-      const file: string | undefined = FILE_HEADER.exec(text)?.[1]
-      if (file !== undefined) {
+      if (text.startsWith('+++ ') === true) {
+        // shortcut: git quotes a path with a quote or a backslash in it, and that header is not
+        // read: its lines are dropped, not added to the file before it. Unquote it when needed.
         lines = []
-        changedLines.set(resolve(workingDirectory, file), lines)
+        const file: string | undefined = FILE_HEADER.exec(text)?.[1]
+        if (file !== undefined) {
+          changedLines.set(resolve(workingDirectory, file), lines)
+        }
         continue
       }
 

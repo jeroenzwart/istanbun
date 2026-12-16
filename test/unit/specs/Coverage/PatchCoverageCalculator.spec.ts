@@ -85,6 +85,21 @@ describe.skipIf(Bun.which('git') === null)('@/Coverage/PatchCoverageCalculator',
     expect([...changedLines]).toEqual([[join(directory.path, 'math file.ts'), [2, 4, 5, 6]]])
   })
 
+  it('should not add the lines of a file with a quoted name to the file before it', (): void => {
+    // Arrange: git writes the name of the second file as "b/we\"ird.ts".
+    directory.write('we"ird.ts', 'one\n')
+    git('add', '.')
+    git('commit', '--quiet', '--message=quoted')
+    directory.write('math file.ts', ['ONE', 'two', 'three', 'four', ''].join('\n'))
+    directory.write('we"ird.ts', ['one', 'two', 'three', ''].join('\n'))
+
+    // Act
+    const changedLines: Map<string, number[]> = calculator.readChangedLines('HEAD', directory.path)
+
+    // Assert
+    expect([...changedLines]).toEqual([[join(directory.path, 'math file.ts'), [1]]])
+  })
+
   it('should count the changed lines that hold code and the ones a test ran', (): void => {
     // Arrange: line 3 holds no code, line 9 is not changed.
     directory.write('math file.ts', ['one', 'TWO', '', 'FOUR', ''].join('\n'))
