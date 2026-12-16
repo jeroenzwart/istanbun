@@ -182,4 +182,29 @@ describe('@/Report/IstanbulReportWriter', (): void => {
       )
     },
   )
+
+  it('should write a markdown table with the uncovered lines', (): void => {
+    // Arrange
+    const writer: IstanbulReportWriter = IstanbulReportWriter.create(
+      directory.path,
+      { markdown: { file: 'summary.md' } },
+      directory.path,
+    )
+
+    // Act
+    writer.write(createCoverageMap(), ['markdown'])
+
+    // Assert
+    expect(readFileSync(join(directory.path, 'summary.md'), 'utf8')).toBe(
+      [
+        '## Coverage',
+        '',
+        '| File | Statements | Branches | Functions | Lines | Uncovered lines |',
+        '| --- | ---: | ---: | ---: | ---: | --- |',
+        '| **All files** | 44.44% (4/9) | – | 50% (1/2) | 44.44% (4/9) | |',
+        '| math.ts | 44.44% (4/9) | – | 50% (1/2) | 44.44% (4/9) | 4-7, 11 |',
+        '',
+      ].join('\n'),
+    )
+  })
 })

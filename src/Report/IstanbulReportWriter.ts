@@ -1,5 +1,6 @@
 import type { Istanbun } from '@@types/Istanbun'
 import IstanbunError from '@/Errors/IstanbunError'
+import MarkdownReporter from '@/Report/MarkdownReporter'
 import type { CoverageMap } from 'istanbul-lib-coverage'
 import { createContext, type Context } from 'istanbul-lib-report'
 import { create as createReport, type ReportType } from 'istanbul-reports'
@@ -22,6 +23,11 @@ const BUILT_IN_REPORTERS: string[] = [
   'text-lcov',
   'text-summary',
 ]
+
+// Reporters istanbun adds to the ones istanbul-reports ships.
+const OWN_REPORTERS: Record<string, ReporterConstructor> = {
+  markdown: MarkdownReporter,
+}
 
 export default class IstanbulReportWriter {
   private readonly outputDirectory: string
@@ -109,7 +115,7 @@ export default class IstanbulReportWriter {
   }
 
   /**
-   * Create a built-in reporter, or load any other name as a reporter module.
+   * Create a reporter of istanbul-reports or of istanbun, or load any other name as a module.
    *
    * @param {string} reporter The reporter name, package name or module path.
    *
@@ -123,7 +129,7 @@ export default class IstanbulReportWriter {
       return createReport(reporter as ReportType, options)
     }
 
-    const Reporter: ReporterConstructor = this.loadReporter(reporter)
+    const Reporter: ReporterConstructor = OWN_REPORTERS[reporter] ?? this.loadReporter(reporter)
     const report: Report = new Reporter(options)
     if (typeof report.execute !== 'function') {
       throw this.createInvalidReporterError(reporter)
@@ -185,7 +191,7 @@ export default class IstanbulReportWriter {
       throw new IstanbunError(
         'UNKNOWN_REPORTER',
         `Unknown reporter "${reporter}"`,
-        `Use a built-in reporter (${BUILT_IN_REPORTERS.join(', ')}), an installed package or a path to a reporter module.`,
+        `Use a built-in reporter (${[...BUILT_IN_REPORTERS, ...Object.keys(OWN_REPORTERS)].sort().join(', ')}), an installed package or a path to a reporter module.`,
       )
     }
   }

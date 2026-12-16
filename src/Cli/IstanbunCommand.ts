@@ -16,8 +16,8 @@ Options:
   --help                show this help
 
 Reporters: clover, cobertura, html, html-spa, json, json-summary, lcov, lcovonly,
-teamcity, text, text-lcov, text-summary, or an installed package or a path to a module
-that exports an istanbul-lib-report reporter class.
+markdown, teamcity, text, text-lcov, text-summary, or an installed package or a path to a
+module that exports an istanbul-lib-report reporter class.
 `
 
 export default class IstanbunCommand {

@@ -38,6 +38,7 @@ bunx istanbun --lcov coverage/lcov.info --reporter json   # convert an existing 
 bunx istanbun --lcov shard-1.info --lcov shard-2.info     # merge several lcov files into one report
 bunx istanbun --reporter ./reporters/markdown.ts          # a custom reporter module
 bunx istanbun --watch --reporter html               # re-render after every bun test rerun
+bunx istanbun --reporter markdown                   # coverage/coverage.md, for a job summary
 ```
 
 | Flag                             | Default    | Meaning                                                 |
@@ -74,8 +75,13 @@ file at all, Bun writes no coverage; istanbun then prints a notice, writes no re
 returns the exit code of `bun test`.
 
 Reporter names: `clover`, `cobertura`, `html`, `html-spa`, `json`, `json-summary`, `lcov`,
-`lcovonly`, `teamcity`, `text`, `text-lcov`, `text-summary`. Any other name is resolved as a
-package or a path relative to the working directory, see [Custom reporters](#custom-reporters).
+`lcovonly`, `markdown`, `teamcity`, `text`, `text-lcov`, `text-summary`. Any other name is
+resolved as a package or a path relative to the working directory, see
+[Custom reporters](#custom-reporters).
+
+`markdown` is istanbun's own reporter; the others come from istanbul-reports. It writes a
+table with one row per file to `coverage.md` in the output directory. A metric without
+anything to cover shows a dash instead of Istanbul's `100%`.
 
 A repeated `--lcov` merges the files into one report: hit counts of the same source line are
 added up. Use it for sharded CI jobs. The `SF` paths in every file are resolved against the
@@ -104,7 +110,8 @@ test:
 
 ### GitHub Actions
 
-Print the summary in the job log and keep the html report as an artifact:
+Show the coverage table on the summary page of the run and keep the html report as an
+artifact:
 
 ```yaml
 jobs:
@@ -114,7 +121,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
-      - run: bunx istanbun --reporter text-summary --reporter html
+      - run: bunx istanbun --reporter markdown --reporter html
+      - run: cat coverage/coverage.md >> "$GITHUB_STEP_SUMMARY"
+        if: always()
       - uses: actions/upload-artifact@v4
         if: always()
         with:
