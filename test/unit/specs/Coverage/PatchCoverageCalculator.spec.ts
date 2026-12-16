@@ -7,7 +7,15 @@ import { createCoverageMap, type CoverageMap } from 'istanbul-lib-coverage'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 
-const GIT_IDENTITY: string[] = ['-c', 'user.name=istanbun', '-c', 'user.email=istanbun@example.com']
+// A contributor who signs commits must not need a key for the commits of this spec.
+const GIT_SETTINGS: string[] = [
+  '-c',
+  'user.name=istanbun',
+  '-c',
+  'user.email=istanbun@example.com',
+  '-c',
+  'commit.gpgsign=false',
+]
 
 // The Docker images of test:linux and test:alpine have no git.
 describe.skipIf(Bun.which('git') === null)('@/Coverage/PatchCoverageCalculator', (): void => {
@@ -21,7 +29,7 @@ describe.skipIf(Bun.which('git') === null)('@/Coverage/PatchCoverageCalculator',
    */
   function git(...gitArguments: string[]): void {
     const result: Bun.SyncSubprocess<'pipe', 'pipe'> = Bun.spawnSync(
-      ['git', ...GIT_IDENTITY, ...gitArguments],
+      ['git', ...GIT_SETTINGS, ...gitArguments],
       { cwd: directory.path, stdout: 'pipe', stderr: 'pipe' },
     )
     if (result.exitCode !== 0) {
