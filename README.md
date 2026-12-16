@@ -218,6 +218,59 @@ jobs:
           path: coverage
 ```
 
+To put the same table in a comment on the pull request, give the job the permission
+`pull-requests: write` and add a step. `--edit-last` updates the last comment of the workflow
+instead of adding a new one on every push:
+
+```yaml
+- run: gh pr comment "$NUMBER" --body-file coverage/coverage.md --edit-last --create-if-none
+  if: github.event_name == 'pull_request'
+  env:
+    GH_TOKEN: ${{ github.token }}
+    NUMBER: ${{ github.event.pull_request.number }}
+```
+
+### GitHub code coverage
+
+GitHub Code Quality shows coverage in pull requests and can block a merge on it. It accepts
+Cobertura XML only, which Bun cannot write and istanbun can. The workflow must run on pushes
+to the default branch as well, because GitHub compares a pull request with that branch:
+
+```yaml
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      code-quality: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bunx istanbun --reporter cobertura
+      - uses: actions/upload-code-coverage@v1
+        with:
+          file: coverage/cobertura-coverage.xml
+          language: TypeScript
+          label: code-coverage/bun
+```
+
+### Coverage badge
+
+The `json-summary` reporter writes `coverage-summary.json`. Publish that file at a public
+address, for example with GitHub Pages next to the html report, and let shields.io read the
+percentage from it:
+
+```markdown
+![coverage](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fexample.github.io%2Fproject%2Fcoverage-summary.json&query=%24.total.lines.pct&suffix=%25&label=coverage)
+```
+
 ## Configuration
 
 istanbun reads `bunfig.toml` from the working directory. Defaults for the CLI flags live in
