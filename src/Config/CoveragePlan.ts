@@ -14,6 +14,8 @@ export default class CoveragePlan {
   public readonly watermarks: Istanbun.Watermarks
   /** Globs of source files to report when no test loaded them, after options → [istanbun].all precedence. */
   public readonly all: string[]
+  /** Globs the report is limited to, after options → [istanbun].include precedence; empty means every file. */
+  public readonly include: string[]
   /** Minimum percentages after options → [istanbun.thresholds] precedence. */
   public readonly thresholds: Istanbun.Thresholds
   /** Globs Bun leaves out of the coverage, which the unloaded files must respect too. */
@@ -58,6 +60,7 @@ export default class CoveragePlan {
     this.reporterOptions = options.reporterOptions ?? bunfig.istanbun.reporterOptions ?? {}
     this.watermarks = options.watermarks ?? bunfig.istanbun.watermarks ?? {}
     this.all = options.all ?? bunfig.istanbun.all ?? []
+    this.include = options.include ?? bunfig.istanbun.include ?? []
     this.thresholds = options.thresholds ?? bunfig.istanbun.thresholds ?? {}
     this.ignoredPaths = bunfig.test.coveragePathIgnorePatterns ?? []
     this.lcovDirectory = bunfig.test.coverageDir

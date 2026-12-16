@@ -41,6 +41,7 @@ bunx istanbun --reporter ./reporters/markdown.ts          # a custom reporter mo
 bunx istanbun --watch --reporter html               # re-render after every bun test rerun
 bunx istanbun --reporter html --open                # open the html report when it is written
 bunx istanbun --all 'src/**/*.ts'                   # also list source files no test loaded
+bunx istanbun --include 'src/**/*.ts'               # leave everything else out of the report
 bunx istanbun --changed-since origin/main           # also print the coverage of the changed lines
 bunx istanbun --reporter markdown                   # coverage/coverage.md, for a job summary
 ```
@@ -51,6 +52,7 @@ bunx istanbun --reporter markdown                   # coverage/coverage.md, for 
 | `--output-dir <path>`            | `coverage` | Directory for file-based reporters                       |
 | `--lcov <path>` (repeatable)     | –          | Merge these coverage files instead of running `bun test` |
 | `--all <glob>` (repeatable)      | –          | Also report matching source files no test loaded, at 0%  |
+| `--include <glob>` (repeatable)  | –          | Limit the report to matching source files                |
 | `--changed-since <ref>`          | –          | Also report the coverage of the lines changed since then |
 | `--open`                         | off        | Open the html report when it is written                  |
 | `--watch`                        | off        | Run `bun test --watch` and regenerate after every rerun  |
@@ -102,6 +104,11 @@ coverage for those, so without it they do not count at all. Quote the glob, or y
 expands it. istanbun cannot know which lines of such a file can execute, so it counts every
 line that holds code; the numbers for these files are an estimate. Files with only types,
 dependencies and the paths in `[test].coveragePathIgnorePatterns` are left out.
+
+`--include` keeps only the source files that match one of the globs, after everything else is
+collected. Use it when the coverage holds files you do not own, such as the compiled output
+of another workspace package. Bun's `[test].coveragePathIgnorePatterns` does the opposite and
+is applied by Bun itself.
 
 `--changed-since` compares your working tree with the point where it left the git reference
 and prints the coverage of the lines you added or changed:
@@ -199,6 +206,7 @@ coverageDir = "coverage"              # Bun's own setting
 reporters = ["html", "text-summary"]
 outputDir = "coverage"
 all = ["src/**/*.ts"]                 # same as --all
+include = ["src/**/*.ts"]             # same as --include
 
 [istanbun.thresholds]                 # see "Thresholds"
 lines = 90
@@ -315,9 +323,9 @@ result.exitCode // exit code of bun test
 result.coverageMap // istanbul-lib-coverage CoverageMap
 ```
 
-Options: `reporters`, `outputDirectory`, `reporterOptions`, `watermarks`, `all`, `thresholds`,
-`changedSince`, `open`, `bunTestArguments`, `lcovPath` (one path or a list to merge), `watch`,
-`workingDirectory` and `onReport`. Unset options fall back to `bunfig.toml` as described
+Options: `reporters`, `outputDirectory`, `reporterOptions`, `watermarks`, `all`, `include`,
+`thresholds`, `changedSince`, `open`, `bunTestArguments`, `lcovPath` (one path or a list to
+merge), `watch`, `workingDirectory` and `onReport`. Unset options fall back to `bunfig.toml` as described
 above. In watch mode `run()` resolves when `bun test` exits and `onReport` is called after
 every rerun. Configuration errors throw an `IstanbunError` with a `code` such as
 `UNKNOWN_REPORTER` or `LCOV_REPORTER_NOT_CONFIGURED` and an optional `hint`.

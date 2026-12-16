@@ -58,6 +58,22 @@ describe('@/Cli/IstanbunCommand', (): void => {
     expect(existsSync(join(directory.path, 'coverage-final.json'))).toBe(true)
   })
 
+  it('should take the include globs and the reference to compare with', async (): Promise<void> => {
+    // Act
+    const exitCode: number = await IstanbunCommand.create([
+      '--lcov',
+      lcovFixturePath('bun.lcov'),
+      '--include',
+      'src/**',
+      '--changed-since',
+      'no-such-reference',
+    ]).run()
+
+    // Assert
+    expect(exitCode).toBe(2)
+    expect(written(stderr)).toContain('Could not read the changes since "no-such-reference"')
+  })
+
   it('should print a missing option value with the usage and exit with 2', async (): Promise<void> => {
     // Act
     const exitCode: number = await IstanbunCommand.create(['--reporter']).run()

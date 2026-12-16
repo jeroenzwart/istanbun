@@ -13,6 +13,7 @@ Options:
   --output-dir <path>   directory for file-based reporters (default: coverage, or bunfig)
   --lcov <path>         convert existing lcov or Istanbul json files instead of running bun test, repeatable
   --all <glob>          also report source files no test loaded, at 0%, repeatable; quote the glob
+  --include <glob>      limit the report to matching source files, repeatable; quote the glob
   --changed-since <ref> also report the coverage of the lines changed since a git reference
   --open                open the html report when it is written
   --watch               run "bun test --watch" and re-render after every rerun
@@ -80,6 +81,7 @@ export default class IstanbunCommand {
       outputDirectory: parsed.values['output-dir'],
       lcovPath: parsed.values.lcov,
       all: parsed.values.all,
+      include: parsed.values.include,
       changedSince: parsed.values['changed-since'],
       open: parsed.values.open,
       watch: parsed.values.watch,

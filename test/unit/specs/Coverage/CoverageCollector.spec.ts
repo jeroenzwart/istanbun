@@ -13,11 +13,13 @@ describe('@/Coverage/CoverageCollector', (): void => {
 
   /**
    * Create a collector for the temporary directory.
+   *
+   * @param {string[]} include The `include` globs.
    */
-  function createCollector(): CoverageCollector {
+  function createCollector(include: string[] = []): CoverageCollector {
     const plan: CoveragePlan = CoveragePlan.create(
       { test: {}, istanbun: {} },
-      { lcovPath: 'lcov.info' },
+      { include, lcovPath: 'lcov.info' },
     )
 
     return CoverageCollector.create(plan, directory.path)
@@ -72,4 +74,15 @@ describe('@/Coverage/CoverageCollector', (): void => {
       expect(code).toBe('INVALID_COVERAGE_JSON')
     },
   )
+
+  it('should keep only the files that match an include glob', (): void => {
+    // Act
+    const coverageMap: CoverageMap = createCollector(['src/**/*.ts']).collect(
+      [join(directory.path, 'a.info'), join(directory.path, 'b.info')],
+      [readLcovFixture('bun.lcov'), 'SF:build/math.js\nDA:1,1\nend_of_record\n'],
+    )
+
+    // Assert
+    expect(coverageMap.files()).toEqual([join(directory.path, 'src/math.ts')])
+  })
 })

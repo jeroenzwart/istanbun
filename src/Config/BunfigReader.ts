@@ -37,6 +37,7 @@ export default class BunfigReader {
         reporterOptions: this.readReporterOptions(istanbun),
         watermarks: this.readWatermarks(istanbun),
         all: this.readStringList(istanbun, 'all'),
+        include: this.readStringList(istanbun, 'include'),
         thresholds: this.readThresholds(istanbun),
       },
     }

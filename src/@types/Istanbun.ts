@@ -12,6 +12,8 @@ export namespace Istanbun {
     watermarks?: Watermarks
     /** Globs of the source files to report at 0% when no test loaded them; falls back to `[istanbun].all`. */
     all?: string[]
+    /** Globs of the source files the report is limited to; falls back to `[istanbun].include`. */
+    include?: string[]
     /** Minimum percentage per metric for all files together, e.g. `{ lines: 90 }`; falls back to `[istanbun.thresholds]`. */
     thresholds?: Thresholds
     /** Git reference, e.g. `origin/main`: also report the coverage of the lines changed since then. */
@@ -95,6 +97,7 @@ export namespace Bunfig {
     reporterOptions?: Istanbun.ReporterOptions
     watermarks?: Istanbun.Watermarks
     all?: string[]
+    include?: string[]
     thresholds?: Istanbun.Thresholds
   }
 }
@@ -106,6 +109,7 @@ export namespace Cli {
       'output-dir'?: string
       'lcov'?: string[]
       'all'?: string[]
+      'include'?: string[]
       'changed-since'?: string
       'open'?: boolean
       'watch'?: boolean

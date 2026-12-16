@@ -46,6 +46,27 @@ describe('@/Config/BunfigReader', (): void => {
     })
   })
 
+  it('should read the include globs and the thresholds', (): void => {
+    // Arrange
+    directory.write(
+      'bunfig.toml',
+      [
+        '[istanbun]',
+        'include = "src/**/*.ts"',
+        '',
+        '[istanbun.thresholds]',
+        'lines = 90',
+        'functions = "many"',
+      ].join('\n'),
+    )
+
+    // Act & Assert
+    expect(reader.read(directory.path).istanbun).toEqual({
+      include: ['src/**/*.ts'],
+      thresholds: { lines: 90 },
+    })
+  })
+
   it('should wrap a bare string reporter into a list', (): void => {
     // Arrange
     directory.write('bunfig.toml', '[test]\ncoverageReporter = "lcov"\n')

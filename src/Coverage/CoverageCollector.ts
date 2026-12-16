@@ -5,7 +5,7 @@ import { unloadedFileScanner } from '@/Coverage/UnloadedFileScanner'
 import IstanbunError from '@/Errors/IstanbunError'
 import { lcovParser } from '@/Lcov/LcovParser'
 import { createCoverageMap, type CoverageMap, type CoverageMapData } from 'istanbul-lib-coverage'
-import { resolve } from 'node:path'
+import { relative, resolve } from 'node:path'
 
 const JSON_EXTENSION: string = '.json'
 
@@ -40,7 +40,8 @@ export default class CoverageCollector {
 
   /**
    * Build one coverage map from lcov files and Istanbul json files. The map merges records of
-   * the same source file and adds the files no test loaded.
+   * the same source file, adds the files no test loaded and keeps the files the `include` globs
+   * ask for.
    *
    * @param {string[]} inputPaths Absolute paths of the coverage files.
    * @param {string[]} contents The content of each file, in the same order.
@@ -69,6 +70,7 @@ export default class CoverageCollector {
     for (const jsonMap of jsonMaps) {
       coverageMap.merge(jsonMap)
     }
+    this.applyInclude(coverageMap)
 
     return coverageMap
   }
@@ -118,6 +120,26 @@ export default class CoverageCollector {
       this.plan.ignoredPaths,
       this.workingDirectory,
       loadedPaths,
+    )
+  }
+
+  /**
+   * Keep the files that match an `include` glob; without globs every file stays.
+   *
+   * @param {CoverageMap} coverageMap The coverage map to filter in place.
+   *
+   * @private
+   */
+  private applyInclude(coverageMap: CoverageMap): void {
+    if (this.plan.include.length === 0) {
+      return
+    }
+
+    const globs: Bun.Glob[] = this.plan.include.map(
+      (pattern: string): Bun.Glob => new Bun.Glob(pattern),
+    )
+    coverageMap.filter((path: string): boolean =>
+      globs.some((glob: Bun.Glob): boolean => glob.match(relative(this.workingDirectory, path))),
     )
   }
 }
