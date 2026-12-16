@@ -10,6 +10,8 @@ export namespace Istanbun {
     reporterOptions?: ReporterOptions
     /** Low and high percentage per metric for the colours in the reports, e.g. `{ lines: [60, 90] }`; falls back to `[istanbun.watermarks]`. */
     watermarks?: Watermarks
+    /** Globs of the source files to report at 0% when no test loaded them; falls back to `[istanbun].all`. */
+    all?: string[]
     /** Open the html report when the reports are written; needs the `html`, `html-spa` or `lcov` reporter. */
     open?: boolean
     /** Arguments passed through to `bun test`. */
@@ -78,6 +80,7 @@ export namespace Bunfig {
   export type TestSection = {
     coverageReporter?: string[]
     coverageDir?: string
+    coveragePathIgnorePatterns?: string[]
   }
 
   export type IstanbunSection = {
@@ -85,6 +88,7 @@ export namespace Bunfig {
     outputDir?: string
     reporterOptions?: Istanbun.ReporterOptions
     watermarks?: Istanbun.Watermarks
+    all?: string[]
   }
 }
 
@@ -94,6 +98,7 @@ export namespace Cli {
       'reporter'?: string[]
       'output-dir'?: string
       'lcov'?: string[]
+      'all'?: string[]
       'open'?: boolean
       'watch'?: boolean
       'help'?: boolean

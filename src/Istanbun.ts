@@ -1,7 +1,8 @@
-import type { Istanbun as IstanbunTypes } from '@@types/Istanbun'
+import type { Istanbun as IstanbunTypes, Lcov } from '@@types/Istanbun'
 import { bunfigReader } from '@/Config/BunfigReader'
 import CoveragePlan from '@/Config/CoveragePlan'
 import { coverageMapFactory } from '@/Coverage/CoverageMapFactory'
+import { unloadedFileScanner } from '@/Coverage/UnloadedFileScanner'
 import IstanbunError from '@/Errors/IstanbunError'
 import { lcovParser } from '@/Lcov/LcovParser'
 import IstanbulReportWriter from '@/Report/IstanbulReportWriter'
@@ -163,8 +164,9 @@ export default class Istanbun {
       return
     }
 
+    const records: Lcov.FileRecord[] = lcovParser.parse(content)
     const coverageMap: CoverageMap = coverageMapFactory.create(
-      lcovParser.parse(content),
+      [...records, ...this.findUnloadedFiles(records)],
       this.workingDirectory,
     )
     this.reportWriter.write(coverageMap, this.plan.reporters)
@@ -174,6 +176,30 @@ export default class Istanbun {
 
     const written: string = await this.readLcov(lcovPaths)
     this.ownLcovOutput = written === content ? undefined : written
+  }
+
+  /**
+   * The source files that match the `all` globs and have no record of their own.
+   *
+   * @param {Lcov.FileRecord[]} records The records from the lcov files.
+   *
+   * @private
+   */
+  private findUnloadedFiles(records: Lcov.FileRecord[]): Lcov.FileRecord[] {
+    if (this.plan.all.length === 0) {
+      return []
+    }
+
+    const loadedPaths: Set<string> = new Set<string>(
+      records.map((record: Lcov.FileRecord): string => resolve(this.workingDirectory, record.path)),
+    )
+
+    return unloadedFileScanner.scan(
+      this.plan.all,
+      this.plan.ignoredPaths,
+      this.workingDirectory,
+      loadedPaths,
+    )
   }
 
   /**

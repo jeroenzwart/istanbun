@@ -12,6 +12,10 @@ export default class CoveragePlan {
   public readonly reporterOptions: Istanbun.ReporterOptions
   /** Watermarks after options → [istanbun.watermarks] precedence; Istanbul fills in the rest. */
   public readonly watermarks: Istanbun.Watermarks
+  /** Globs of source files to report when no test loaded them, after options → [istanbun].all precedence. */
+  public readonly all: string[]
+  /** Globs Bun leaves out of the coverage, which the unloaded files must respect too. */
+  public readonly ignoredPaths: string[]
   /** Flags to add to `bun test`, without `--coverage-dir` (the runner adds it when needed). */
   public readonly bunTestFlags: string[]
   /** Where Bun will write lcov.info, or undefined when the runner must create a temporary directory. */
@@ -51,6 +55,8 @@ export default class CoveragePlan {
       options.outputDirectory ?? bunfig.istanbun.outputDir ?? bunfig.test.coverageDir ?? 'coverage'
     this.reporterOptions = options.reporterOptions ?? bunfig.istanbun.reporterOptions ?? {}
     this.watermarks = options.watermarks ?? bunfig.istanbun.watermarks ?? {}
+    this.all = options.all ?? bunfig.istanbun.all ?? []
+    this.ignoredPaths = bunfig.test.coveragePathIgnorePatterns ?? []
     this.lcovDirectory = bunfig.test.coverageDir
 
     const willRunBunTest: boolean = options.lcovPath === undefined

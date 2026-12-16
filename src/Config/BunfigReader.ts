@@ -29,12 +29,14 @@ export default class BunfigReader {
       test: {
         coverageReporter: this.readStringList(test, 'coverageReporter'),
         coverageDir: this.readString(test, 'coverageDir'),
+        coveragePathIgnorePatterns: this.readStringList(test, 'coveragePathIgnorePatterns'),
       },
       istanbun: {
         reporters: this.readStringList(istanbun, 'reporters'),
         outputDir: this.readString(istanbun, 'outputDir'),
         reporterOptions: this.readReporterOptions(istanbun),
         watermarks: this.readWatermarks(istanbun),
+        all: this.readStringList(istanbun, 'all'),
       },
     }
   }

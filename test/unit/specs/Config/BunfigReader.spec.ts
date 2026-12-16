@@ -116,4 +116,19 @@ describe('@/Config/BunfigReader', (): void => {
     // Assert
     expect(config.istanbun.watermarks).toEqual({ lines: [60, 90] })
   })
+
+  it('should read the globs for unloaded files and the paths Bun ignores', (): void => {
+    // Arrange
+    directory.write(
+      'bunfig.toml',
+      '[test]\ncoveragePathIgnorePatterns = "**/*.gen.ts"\n\n[istanbun]\nall = ["src/**/*.ts"]\n',
+    )
+
+    // Act
+    const config: Bunfig.Config = reader.read(directory.path)
+
+    // Assert
+    expect(config.test.coveragePathIgnorePatterns).toEqual(['**/*.gen.ts'])
+    expect(config.istanbun.all).toEqual(['src/**/*.ts'])
+  })
 })

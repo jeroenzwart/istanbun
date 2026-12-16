@@ -39,6 +39,7 @@ bunx istanbun --lcov shard-1.info --lcov shard-2.info     # merge several lcov f
 bunx istanbun --reporter ./reporters/markdown.ts          # a custom reporter module
 bunx istanbun --watch --reporter html               # re-render after every bun test rerun
 bunx istanbun --reporter html --open                # open the html report when it is written
+bunx istanbun --all 'src/**/*.ts'                   # also list source files no test loaded
 bunx istanbun --reporter markdown                   # coverage/coverage.md, for a job summary
 ```
 
@@ -47,6 +48,7 @@ bunx istanbun --reporter markdown                   # coverage/coverage.md, for 
 | `--reporter <name>` (repeatable) | `text`     | Reporter name, package name or module path              |
 | `--output-dir <path>`            | `coverage` | Directory for file-based reporters                      |
 | `--lcov <path>` (repeatable)     | –          | Merge these lcov files instead of running `bun test`    |
+| `--all <glob>` (repeatable)      | –          | Also report matching source files no test loaded, at 0% |
 | `--open`                         | off        | Open the html report when it is written                 |
 | `--watch`                        | off        | Run `bun test --watch` and regenerate after every rerun |
 | `--help`                         |            | Print usage                                             |
@@ -85,6 +87,12 @@ resolved as a package or a path relative to the working directory, see
 `markdown` is istanbun's own reporter; the others come from istanbul-reports. It writes a
 table with one row per file to `coverage.md` in the output directory. A metric without
 anything to cover shows a dash instead of Istanbul's `100%`.
+
+`--all` adds the source files that match the glob and that no test loaded. Bun writes no
+coverage for those, so without it they do not count at all. Quote the glob, or your shell
+expands it. istanbun cannot know which lines of such a file can execute, so it counts every
+line that holds code; the numbers for these files are an estimate. Files with only types,
+dependencies and the paths in `[test].coveragePathIgnorePatterns` are left out.
 
 `--open` opens the page of the `html`, `html-spa` or `lcov` reporter with your default
 browser, once per run. Where nothing can open it, as in CI, istanbun prints a warning.
@@ -150,6 +158,7 @@ coverageDir = "coverage"              # Bun's own setting
 [istanbun]
 reporters = ["html", "text-summary"]
 outputDir = "coverage"
+all = ["src/**/*.ts"]                 # same as --all
 
 [istanbun.watermarks]                 # below the first number is low, from the second is high
 lines = [60, 90]
@@ -260,7 +269,7 @@ result.exitCode // exit code of bun test
 result.coverageMap // istanbul-lib-coverage CoverageMap
 ```
 
-Options: `reporters`, `outputDirectory`, `reporterOptions`, `watermarks`, `open`,
+Options: `reporters`, `outputDirectory`, `reporterOptions`, `watermarks`, `all`, `open`,
 `bunTestArguments`, `lcovPath` (one path or a list to merge), `watch`, `workingDirectory` and
 `onReport`. Unset options fall back to `bunfig.toml` as described
 above. In watch mode `run()` resolves when `bun test` exits and `onReport` is called after

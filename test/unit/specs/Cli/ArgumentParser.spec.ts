@@ -93,4 +93,18 @@ describe('@/Cli/ArgumentParser', (): void => {
     expect(parsed.values.open).toBe(true)
     expect(parsed.bunTestArguments).toEqual(['test/unit'])
   })
+
+  it('should collect a repeated --all into a list', (): void => {
+    // Act
+    const parsed: Cli.Arguments = ArgumentParser.parse([
+      '--all',
+      'src/**/*.ts',
+      '--all=lib/**/*.ts',
+      'test/unit',
+    ])
+
+    // Assert
+    expect(parsed.values.all).toEqual(['src/**/*.ts', 'lib/**/*.ts'])
+    expect(parsed.bunTestArguments).toEqual(['test/unit'])
+  })
 })

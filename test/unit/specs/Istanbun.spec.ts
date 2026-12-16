@@ -129,4 +129,24 @@ describe('@/Istanbun', (): void => {
       join(directory.path, 'coverage', 'index.html'),
     )
   })
+
+  it('should add the files no test loaded when asked for all files', async (): Promise<void> => {
+    // Arrange
+    directory.write('untested.ts', 'export const answer: number = 42\n')
+
+    // Act
+    const result: IstanbunTypes.Result = await Istanbun.create({
+      workingDirectory: directory.path,
+      lcovPath: lcovFixturePath('bun.lcov'),
+      reporters: ['json'],
+      all: ['*.ts'],
+    }).run()
+
+    // Assert
+    const untested: FileCoverage = result.coverageMap.fileCoverageFor(
+      join(directory.path, 'untested.ts'),
+    )
+    expect(result.coverageMap.files()).toHaveLength(2)
+    expect(untested.getLineCoverage()).toEqual({ 1: 0 })
+  })
 })

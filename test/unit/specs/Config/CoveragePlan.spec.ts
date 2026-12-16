@@ -143,4 +143,24 @@ describe('@/Config/CoveragePlan', (): void => {
     expect(fromIstanbunTable.watermarks).toEqual({ lines: [60, 90] })
     expect(fromDefault.watermarks).toEqual({})
   })
+
+  it('should take the globs for unloaded files from the options, then [istanbun]', (): void => {
+    // Arrange
+    const bunfig: Bunfig.Config = {
+      test: { coveragePathIgnorePatterns: ['**/*.gen.ts'] },
+      istanbun: { all: ['src/**/*.ts'] },
+    }
+
+    // Act
+    const fromOptions: CoveragePlan = CoveragePlan.create(bunfig, { all: ['lib/**/*.ts'] })
+    const fromIstanbunTable: CoveragePlan = CoveragePlan.create(bunfig, {})
+    const fromDefault: CoveragePlan = CoveragePlan.create(EMPTY_BUNFIG, {})
+
+    // Assert
+    expect(fromOptions.all).toEqual(['lib/**/*.ts'])
+    expect(fromIstanbunTable.all).toEqual(['src/**/*.ts'])
+    expect(fromIstanbunTable.ignoredPaths).toEqual(['**/*.gen.ts'])
+    expect(fromDefault.all).toEqual([])
+    expect(fromDefault.ignoredPaths).toEqual([])
+  })
 })
