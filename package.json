@@ -60,6 +60,8 @@
     "declutter": "knip --exports",
     "test:complexity": "fta ./src --score-cap 60",
     "test:unit": "bun test test/unit",
+    "test:linux": "docker run --rm -v .:/app -v /app/node_modules -w /app oven/bun:$(cat .bun-version) sh -c 'bun install --frozen-lockfile && bun run test:unit'",
+    "test:alpine": "docker run --rm -v .:/app -v /app/node_modules -w /app oven/bun:$(cat .bun-version)-alpine sh -c 'bun install --frozen-lockfile && bun run test:unit'",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

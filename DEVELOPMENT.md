@@ -138,8 +138,20 @@ test results, including the failures those specs cause on purpose. Watch mode on
 signal, so its specs run the real bin as a separate process and signal that.
 `test/helpers/Waiting.ts` waits for a condition instead of sleeping a fixed time.
 
+The `.env` cleanup has one code path for macOS and one for Linux. The workflow only runs on
+Linux, because macOS runners can stay queued until GitHub gives up. So run the suite on
+macOS yourself, and run it on Linux in Docker before you push:
+
+```bash
+bun run test:linux    # Debian (glibc), the Bun version from .bun-version
+bun run test:alpine   # Alpine (musl)
+```
+
+Both mount the repository and keep `node_modules` inside the container, so the Linux install
+does not replace the macOS binaries on your machine.
+
 The Checks workflow (`.github/workflows/checks.yml`) runs `format`, `lint`, `typecheck`, `test`, `declutter` and
-`complexity` as parallel jobs, `test` on both Ubuntu and macOS; `build` waits for all six, then builds and smoke-tests the CLI
+`complexity` as parallel jobs; `build` waits for all six, then builds and smoke-tests the CLI
 against the fixture project. Run the same checks before you push:
 
 ```bash
