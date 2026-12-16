@@ -15,7 +15,8 @@ export default class ThresholdChecker {
   public findFailures(summary: CoverageSummary, thresholds: Istanbun.Thresholds): string[] {
     return METRICS.flatMap((metric: Istanbun.Metric): string[] => {
       const threshold: number | undefined = thresholds[metric]
-      const percentage: number = summary[metric].pct
+      // Without any file the percentage is the text "Unknown".
+      const percentage: number = Number(summary[metric].pct) || 0
       if (threshold === undefined || percentage >= threshold) {
         return []
       }

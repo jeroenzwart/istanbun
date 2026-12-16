@@ -17,6 +17,12 @@ describe('@/Coverage/ThresholdChecker', (): void => {
     ])
   })
 
+  it('should count a report without files as 0%', (): void => {
+    expect(checker.findFailures(createCoverageSummary(), { lines: 90 })).toEqual([
+      'Coverage for lines (0%) does not meet the threshold (90%)',
+    ])
+  })
+
   it('should give no hints unless asked for', (): void => {
     expect(checker.findHints(summary, { lines: 80 })).toEqual([])
   })
