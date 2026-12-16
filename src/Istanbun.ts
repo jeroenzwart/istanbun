@@ -218,7 +218,7 @@ export default class Istanbun {
   }
 
   /**
-   * Print the thresholds the coverage misses.
+   * Print the thresholds the coverage misses and the hints to raise them.
    *
    * @param {CoverageMap} coverageMap The coverage of this cycle.
    *
@@ -227,7 +227,8 @@ export default class Istanbun {
   private checkThresholds(coverageMap: CoverageMap): boolean {
     const summary: CoverageSummary = coverageMap.getCoverageSummary()
     const failures: string[] = thresholdChecker.findFailures(summary, this.plan.thresholds)
-    for (const message of failures) {
+    const hints: string[] = thresholdChecker.findHints(summary, this.plan.thresholds)
+    for (const message of [...failures, ...hints]) {
       process.stderr.write(`istanbun: ${message}\n`)
     }
 

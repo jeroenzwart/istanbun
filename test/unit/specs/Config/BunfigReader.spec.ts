@@ -57,13 +57,14 @@ describe('@/Config/BunfigReader', (): void => {
         '[istanbun.thresholds]',
         'lines = 90',
         'functions = "many"',
+        'hint = true',
       ].join('\n'),
     )
 
     // Act & Assert
     expect(reader.read(directory.path).istanbun).toEqual({
       include: ['src/**/*.ts'],
-      thresholds: { lines: 90 },
+      thresholds: { lines: 90, hint: true },
     })
   })
 

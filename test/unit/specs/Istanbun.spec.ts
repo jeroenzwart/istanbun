@@ -163,13 +163,14 @@ describe('@/Istanbun', (): void => {
       workingDirectory: directory.path,
       lcovPath: lcovFixturePath('bun.lcov'),
       reporters: ['json'],
-      thresholds: { lines: 50, functions: 40 },
+      thresholds: { lines: 50, functions: 40, hint: true },
     }).run()
 
     // Assert
     expect(result.exitCode).toBe(1)
     expect(stderr.mock.calls).toEqual([
       ['istanbun: Coverage for lines (44.44%) does not meet the threshold (50%)\n'],
+      ['istanbun: Coverage for functions is 50%: the threshold of 40% can be raised to 50%\n'],
     ])
   })
 

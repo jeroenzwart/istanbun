@@ -43,7 +43,8 @@ export namespace Istanbun {
 
   export type Watermarks = Partial<Record<Metric, [number, number]>>
 
-  export type Thresholds = Partial<Record<Metric, number>>
+  /** `hint`: tell when the coverage allows a higher threshold. */
+  export type Thresholds = Partial<Record<Metric, number>> & { hint?: boolean }
 
   export type ReportListener = (coverageMap: CoverageMap) => void
 

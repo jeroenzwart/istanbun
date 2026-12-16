@@ -138,6 +138,7 @@ file, the total holds both, so pass one of the two per source file.
 [istanbun.thresholds]
 lines = 90
 functions = 80
+hint = true        # optional: tell when a threshold can be raised
 ```
 
 A threshold is the minimum percentage for all files together, per metric: `lines`,
@@ -149,7 +150,9 @@ istanbun: Coverage for lines (87.5%) does not meet the threshold (90%)
 ```
 
 Bun's own `[test].coverageThreshold` works differently: Bun applies it to every file on its
-own and does not count the files `--all` adds.
+own and does not count the files `--all` adds. With `hint = true` istanbun also tells when
+the coverage is a whole percent or more above a threshold, so you can raise it:
+`Coverage for lines is 93.2%: the threshold of 90% can be raised to 93%`.
 
 ### Ignoring code
 

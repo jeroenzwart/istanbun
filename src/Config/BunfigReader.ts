@@ -125,7 +125,7 @@ export default class BunfigReader {
   }
 
   /**
-   * Read `[istanbun.thresholds]`: a number per metric; other entries are ignored.
+   * Read `[istanbun.thresholds]`: a number per metric and the `hint` switch; other entries are ignored.
    *
    * @param {Table} istanbun The [istanbun] table.
    *
@@ -144,7 +144,7 @@ export default class BunfigReader {
       }
     }
 
-    return thresholds
+    return { ...thresholds, hint: table.hint === true }
   }
 
   /**

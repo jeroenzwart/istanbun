@@ -16,4 +16,19 @@ describe('@/Coverage/ThresholdChecker', (): void => {
       'Coverage for functions (70%) does not meet the threshold (80%)',
     ])
   })
+
+  it('should give no hints unless asked for', (): void => {
+    expect(checker.findHints(summary, { lines: 80 })).toEqual([])
+  })
+
+  it('should hint at the whole percent a threshold can be raised to', (): void => {
+    // Branches have nothing to cover, functions miss their threshold, statements have none.
+    expect(
+      checker.findHints(summary, { lines: 80, functions: 80, branches: 50, hint: true }),
+    ).toEqual(['Coverage for lines is 91.5%: the threshold of 80% can be raised to 91%'])
+  })
+
+  it('should give no hint when the threshold is already at the whole percent', (): void => {
+    expect(checker.findHints(summary, { lines: 91, hint: true })).toEqual([])
+  })
 })
