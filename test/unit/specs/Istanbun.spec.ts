@@ -3,7 +3,7 @@ import IstanbunError from '@/Errors/IstanbunError'
 import Istanbun from '@/Istanbun'
 import { FIXTURE_PROJECT_DIRECTORY, lcovFixturePath } from '#test/helpers/Fixtures'
 import TemporaryDirectory from '#test/helpers/TemporaryDirectory'
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, it, mock, spyOn, type Mock } from 'bun:test'
 import type { CoverageMap, FileCoverage } from 'istanbul-lib-coverage'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
@@ -16,6 +16,7 @@ describe('@/Istanbun', (): void => {
   })
 
   afterEach((): void => {
+    mock.restore()
     directory.remove()
   })
 
@@ -92,6 +93,7 @@ describe('@/Istanbun', (): void => {
     ['LCOV_FILE_NOT_FOUND', { lcovPath: 'missing.info', reporters: ['json'] }],
     ['WATCH_WITH_LCOV_FILE', { lcovPath: 'lcov.info', watch: true }],
     ['UNKNOWN_REPORTER', { reporters: ['nope'] }],
+    ['OPEN_WITHOUT_HTML_REPORT', { open: true, reporters: ['json'] }],
   ])(
     'should throw %s',
     async (code: IstanbunErrorCode, options: IstanbunTypes.Options): Promise<void> => {
@@ -108,4 +110,23 @@ describe('@/Istanbun', (): void => {
       expect((caught as IstanbunError).code).toBe(code)
     },
   )
+
+  it('should open the html report once the reports are written', async (): Promise<void> => {
+    // Arrange
+    const spawn: Mock<typeof Bun.spawn> = spyOn(Bun, 'spawn').mockReturnValue({} as Bun.Subprocess)
+
+    // Act
+    await Istanbun.create({
+      workingDirectory: directory.path,
+      lcovPath: lcovFixturePath('bun.lcov'),
+      reporters: ['json', 'html'],
+      open: true,
+    }).run()
+
+    // Assert
+    expect(spawn).toHaveBeenCalledTimes(1)
+    expect((spawn.mock.calls[0]?.[0] as string[]).at(-1)).toBe(
+      join(directory.path, 'coverage', 'index.html'),
+    )
+  })
 })

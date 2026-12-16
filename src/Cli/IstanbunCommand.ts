@@ -12,6 +12,7 @@ Options:
   --reporter <name>     reporter name, package or module path, repeatable (default: text, or bunfig)
   --output-dir <path>   directory for file-based reporters (default: coverage, or bunfig)
   --lcov <path>         convert existing lcov files instead of running bun test, repeatable
+  --open                open the html report when it is written
   --watch               run "bun test --watch" and re-render after every rerun
   --help                show this help
 
@@ -76,6 +77,7 @@ export default class IstanbunCommand {
       reporters: parsed.values.reporter,
       outputDirectory: parsed.values['output-dir'],
       lcovPath: parsed.values.lcov,
+      open: parsed.values.open,
       watch: parsed.values.watch,
       bunTestArguments: parsed.bunTestArguments,
     })

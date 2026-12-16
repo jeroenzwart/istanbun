@@ -84,4 +84,13 @@ describe('@/Cli/ArgumentParser', (): void => {
     // Assert
     expect(parsed.values.lcov).toEqual(['a.info', 'b.info'])
   })
+
+  it('should parse --open', (): void => {
+    // Act
+    const parsed: Cli.Arguments = ArgumentParser.parse(['--open', 'test/unit'])
+
+    // Assert
+    expect(parsed.values.open).toBe(true)
+    expect(parsed.bunTestArguments).toEqual(['test/unit'])
+  })
 })

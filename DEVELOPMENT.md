@@ -69,7 +69,7 @@ src/
   Coverage/              lcov records → Istanbul coverage map
   Errors/                IstanbunError
   Lcov/                  lcov parser
-  Report/                Writes istanbul-reports output and the markdown reporter
+  Report/                Writes istanbul-reports output, the markdown reporter, opening the html report
   Runner/                Runs bun test and watches lcov output in watch mode
 eslint/rules/            Project-specific ESLint rules
 test/

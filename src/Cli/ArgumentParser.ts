@@ -5,6 +5,7 @@ const OPTIONS: ParseArgsOptionsConfig = {
   'reporter': { type: 'string', multiple: true },
   'output-dir': { type: 'string' },
   'lcov': { type: 'string', multiple: true },
+  'open': { type: 'boolean' },
   'watch': { type: 'boolean' },
   'help': { type: 'boolean' },
 }

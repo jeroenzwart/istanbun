@@ -38,6 +38,7 @@ bunx istanbun --lcov coverage/lcov.info --reporter json   # convert an existing 
 bunx istanbun --lcov shard-1.info --lcov shard-2.info     # merge several lcov files into one report
 bunx istanbun --reporter ./reporters/markdown.ts          # a custom reporter module
 bunx istanbun --watch --reporter html               # re-render after every bun test rerun
+bunx istanbun --reporter html --open                # open the html report when it is written
 bunx istanbun --reporter markdown                   # coverage/coverage.md, for a job summary
 ```
 
@@ -46,6 +47,7 @@ bunx istanbun --reporter markdown                   # coverage/coverage.md, for 
 | `--reporter <name>` (repeatable) | `text`     | Reporter name, package name or module path              |
 | `--output-dir <path>`            | `coverage` | Directory for file-based reporters                      |
 | `--lcov <path>` (repeatable)     | –          | Merge these lcov files instead of running `bun test`    |
+| `--open`                         | off        | Open the html report when it is written                 |
 | `--watch`                        | off        | Run `bun test --watch` and regenerate after every rerun |
 | `--help`                         |            | Print usage                                             |
 | `--`                             |            | Pass the remaining arguments to `bun test` verbatim     |
@@ -69,8 +71,9 @@ is written. Use `--output-dir` for the report directory, or set `[test].coverage
 
 The exit code is the exit code of `bun test`, so a failing suite still fails your CI. With
 `--lcov` the exit code is `0`. An istanbun flag without its value, an unknown reporter,
-`--watch` combined with `--lcov`, a missing `--lcov` file, a `--coverage-dir` argument or a
-`bunfig.toml` that cannot produce lcov output exit with `2` before any test runs. When a run loads no source
+`--watch` combined with `--lcov`, a missing `--lcov` file, a `--coverage-dir` argument,
+`--open` without an html reporter or a `bunfig.toml` that cannot produce lcov output exit
+with `2` before any test runs. When a run loads no source
 file at all, Bun writes no coverage; istanbun then prints a notice, writes no reports and still
 returns the exit code of `bun test`.
 
@@ -82,6 +85,9 @@ resolved as a package or a path relative to the working directory, see
 `markdown` is istanbun's own reporter; the others come from istanbul-reports. It writes a
 table with one row per file to `coverage.md` in the output directory. A metric without
 anything to cover shows a dash instead of Istanbul's `100%`.
+
+`--open` opens the page of the `html`, `html-spa` or `lcov` reporter with your default
+browser, once per run. Where nothing can open it, as in CI, istanbun prints a warning.
 
 A repeated `--lcov` merges the files into one report: hit counts of the same source line are
 added up. Use it for sharded CI jobs. The `SF` paths in every file are resolved against the
@@ -254,7 +260,7 @@ result.exitCode // exit code of bun test
 result.coverageMap // istanbul-lib-coverage CoverageMap
 ```
 
-Options: `reporters`, `outputDirectory`, `reporterOptions`, `watermarks`,
+Options: `reporters`, `outputDirectory`, `reporterOptions`, `watermarks`, `open`,
 `bunTestArguments`, `lcovPath` (one path or a list to merge), `watch`, `workingDirectory` and
 `onReport`. Unset options fall back to `bunfig.toml` as described
 above. In watch mode `run()` resolves when `bun test` exits and `onReport` is called after

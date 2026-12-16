@@ -10,6 +10,8 @@ export namespace Istanbun {
     reporterOptions?: ReporterOptions
     /** Low and high percentage per metric for the colours in the reports, e.g. `{ lines: [60, 90] }`; falls back to `[istanbun.watermarks]`. */
     watermarks?: Watermarks
+    /** Open the html report when the reports are written; needs the `html`, `html-spa` or `lcov` reporter. */
+    open?: boolean
     /** Arguments passed through to `bun test`. */
     bunTestArguments?: string[]
     /** Convert these lcov files (merged into one report) instead of running `bun test`. */
@@ -92,6 +94,7 @@ export namespace Cli {
       'reporter'?: string[]
       'output-dir'?: string
       'lcov'?: string[]
+      'open'?: boolean
       'watch'?: boolean
       'help'?: boolean
     }
@@ -107,5 +110,6 @@ export type IstanbunErrorCode =
   | 'INVALID_REPORTER_LIST'
   | 'LCOV_FILE_NOT_FOUND'
   | 'LCOV_REPORTER_NOT_CONFIGURED'
+  | 'OPEN_WITHOUT_HTML_REPORT'
   | 'UNKNOWN_REPORTER'
   | 'WATCH_WITH_LCOV_FILE'

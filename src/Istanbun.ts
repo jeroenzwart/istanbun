@@ -5,16 +5,19 @@ import { coverageMapFactory } from '@/Coverage/CoverageMapFactory'
 import IstanbunError from '@/Errors/IstanbunError'
 import { lcovParser } from '@/Lcov/LcovParser'
 import IstanbulReportWriter from '@/Report/IstanbulReportWriter'
+import { reportOpener } from '@/Report/ReportOpener'
 import BunTestRunner from '@/Runner/BunTestRunner'
 import { createCoverageMap, type CoverageMap } from 'istanbul-lib-coverage'
 import { existsSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { join, resolve } from 'node:path'
 
 export default class Istanbun {
   private readonly options: IstanbunTypes.Options
   private readonly workingDirectory: string
   private readonly plan: CoveragePlan
   private readonly reportWriter: IstanbulReportWriter
+  private readonly outputDirectory: string
+  private htmlPageToOpen: string | undefined = undefined
   private ownLcovOutput: string | undefined = undefined
   private lastCoverageMap: CoverageMap = createCoverageMap({})
 
@@ -43,6 +46,7 @@ export default class Istanbun {
    * @param {CoveragePlan} plan The resolved plan.
    *
    * @throws {IstanbunError} WATCH_WITH_LCOV_FILE when both watch and lcovPath are set.
+   * @throws {IstanbunError} OPEN_WITHOUT_HTML_REPORT when open is set without an html reporter.
    * @throws {IstanbunError} UNKNOWN_REPORTER
    *
    * @public
@@ -58,8 +62,12 @@ export default class Istanbun {
     this.options = options
     this.workingDirectory = workingDirectory
     this.plan = plan
+    this.outputDirectory = resolve(workingDirectory, plan.outputDirectory)
+    if (options.open === true) {
+      this.htmlPageToOpen = this.resolveHtmlPage(plan.reporters)
+    }
     this.reportWriter = IstanbulReportWriter.create(
-      resolve(workingDirectory, plan.outputDirectory),
+      this.outputDirectory,
       plan.reporterOptions,
       workingDirectory,
       plan.watermarks,
@@ -96,6 +104,28 @@ export default class Istanbun {
     )
 
     return { exitCode, coverageMap: this.lastCoverageMap }
+  }
+
+  /**
+   * The html page to open after the first report.
+   *
+   * @param {string[]} reporters The reporter names of this run.
+   *
+   * @throws {IstanbunError} OPEN_WITHOUT_HTML_REPORT
+   *
+   * @private
+   */
+  private resolveHtmlPage(reporters: string[]): string {
+    const entryPoint: string | undefined = reportOpener.findEntryPoint(reporters)
+    if (entryPoint === undefined) {
+      throw new IstanbunError(
+        'OPEN_WITHOUT_HTML_REPORT',
+        'There is no html report to open',
+        'Add the html, html-spa or lcov reporter.',
+      )
+    }
+
+    return join(this.outputDirectory, entryPoint)
   }
 
   /**
@@ -140,9 +170,24 @@ export default class Istanbun {
     this.reportWriter.write(coverageMap, this.plan.reporters)
     this.lastCoverageMap = coverageMap
     this.options.onReport?.(coverageMap)
+    this.openHtmlPageOnce()
 
     const written: string = await this.readLcov(lcovPaths)
     this.ownLcovOutput = written === content ? undefined : written
+  }
+
+  /**
+   * Open the html report after the first report cycle, not again on every watch rerun.
+   *
+   * @private
+   */
+  private openHtmlPageOnce(): void {
+    if (this.htmlPageToOpen === undefined) {
+      return
+    }
+
+    reportOpener.open(this.htmlPageToOpen)
+    this.htmlPageToOpen = undefined
   }
 
   /**
