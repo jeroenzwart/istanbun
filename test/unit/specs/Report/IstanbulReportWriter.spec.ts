@@ -207,4 +207,27 @@ describe('@/Report/IstanbulReportWriter', (): void => {
       ].join('\n'),
     )
   })
+
+  it('should show the notes above the table in the markdown', (): void => {
+    // Arrange
+    const writer: IstanbulReportWriter = IstanbulReportWriter.create(
+      directory.path,
+      {},
+      directory.path,
+    )
+
+    // Act
+    writer.write(createCoverageMap(), ['markdown'], ['Patch coverage: 50% (1/2 changed lines)'])
+
+    // Assert
+    expect(
+      readFileSync(join(directory.path, 'coverage.md'), 'utf8').split('\n').slice(2, 7),
+    ).toEqual([
+      'Patch coverage: 50% (1/2 changed lines)',
+      '',
+      '| File | Statements | Branches | Functions | Lines | Uncovered lines |',
+      '| --- | ---: | ---: | ---: | ---: | --- |',
+      '| **All files** | 44.44% (4/9) | – | 50% (1/2) | 44.44% (4/9) | |',
+    ])
+  })
 })

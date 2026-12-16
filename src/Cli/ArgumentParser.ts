@@ -6,6 +6,7 @@ const OPTIONS: ParseArgsOptionsConfig = {
   'output-dir': { type: 'string' },
   'lcov': { type: 'string', multiple: true },
   'all': { type: 'string', multiple: true },
+  'changed-since': { type: 'string' },
   'open': { type: 'boolean' },
   'watch': { type: 'boolean' },
   'help': { type: 'boolean' },

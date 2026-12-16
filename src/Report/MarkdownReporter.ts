@@ -1,6 +1,11 @@
 import type { CoverageSummary, Totals } from 'istanbul-lib-coverage'
 import { ReportBase, type ContentWriter, type Context, type ReportNode } from 'istanbul-lib-report'
 
+type Options = {
+  file?: unknown
+  notes?: string[]
+}
+
 const DEFAULT_FILE: string = 'coverage.md'
 
 const TABLE_HEADER: string[] = [
@@ -10,18 +15,20 @@ const TABLE_HEADER: string[] = [
 
 export default class MarkdownReporter extends ReportBase {
   private readonly file: string
+  private readonly notes: string[]
   private writer: ContentWriter | undefined = undefined
 
   /**
    * Create the reporter. The flat summarizer gives one row per file, without directory rows.
    *
-   * @param {{ file?: unknown }} options `file`: name of the markdown file, `coverage.md` by default.
+   * @param {Options} options `file`: name of the markdown file, `coverage.md` by default.
    *
    * @public
    */
-  public constructor(options: { file?: unknown }) {
+  public constructor(options: Options) {
     super({ summarizer: 'flat' })
     this.file = typeof options.file === 'string' ? options.file : DEFAULT_FILE
+    this.notes = options.notes ?? []
   }
 
   /**
@@ -36,6 +43,10 @@ export default class MarkdownReporter extends ReportBase {
     this.writer = context.writer.writeFile(this.file)
     this.writer.println('## Coverage')
     this.writer.println('')
+    for (const note of this.notes) {
+      this.writer.println(note)
+      this.writer.println('')
+    }
     for (const line of TABLE_HEADER) {
       this.writer.println(line)
     }

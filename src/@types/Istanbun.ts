@@ -14,6 +14,8 @@ export namespace Istanbun {
     all?: string[]
     /** Minimum percentage per metric for all files together, e.g. `{ lines: 90 }`; falls back to `[istanbun.thresholds]`. */
     thresholds?: Thresholds
+    /** Git reference, e.g. `origin/main`: also report the coverage of the lines changed since then. */
+    changedSince?: string
     /** Open the html report when the reports are written; needs the `html`, `html-spa` or `lcov` reporter. */
     open?: boolean
     /** Arguments passed through to `bun test`. */
@@ -104,6 +106,7 @@ export namespace Cli {
       'output-dir'?: string
       'lcov'?: string[]
       'all'?: string[]
+      'changed-since'?: string
       'open'?: boolean
       'watch'?: boolean
       'help'?: boolean
@@ -114,6 +117,7 @@ export namespace Cli {
 
 export type IstanbunErrorCode =
   | 'COVERAGE_DIRECTORY_ARGUMENT'
+  | 'GIT_DIFF_FAILED'
   | 'INVALID_BUNFIG'
   | 'INVALID_LCOV'
   | 'INVALID_REPORTER'

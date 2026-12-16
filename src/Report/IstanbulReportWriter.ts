@@ -97,10 +97,11 @@ export default class IstanbulReportWriter {
    *
    * @param {CoverageMap} coverageMap The coverage to report.
    * @param {string[]} reporters Built-in reporter names, package names or module paths.
+   * @param {string[]} notes Lines for istanbun's own reporters to show with the coverage.
    *
    * @public
    */
-  public write(coverageMap: CoverageMap, reporters: string[]): void {
+  public write(coverageMap: CoverageMap, reporters: string[], notes: string[] = []): void {
     const context: Context = createContext({
       dir: this.outputDirectory,
       coverageMap,
@@ -110,7 +111,7 @@ export default class IstanbulReportWriter {
     })
 
     for (const reporter of reporters) {
-      this.instantiate(reporter).execute(context)
+      this.instantiate(reporter, notes).execute(context)
     }
   }
 
@@ -118,18 +119,24 @@ export default class IstanbulReportWriter {
    * Create a reporter of istanbul-reports or of istanbun, or load any other name as a module.
    *
    * @param {string} reporter The reporter name, package name or module path.
+   * @param {string[]} notes Lines for istanbun's own reporters to show with the coverage.
    *
    * @throws {IstanbunError} UNKNOWN_REPORTER, INVALID_REPORTER
    *
    * @private
    */
-  private instantiate(reporter: string): Report {
+  private instantiate(reporter: string, notes: string[] = []): Report {
     const options: Record<string, unknown> = this.reporterOptions[reporter] ?? {}
     if (BUILT_IN_REPORTERS.includes(reporter)) {
       return createReport(reporter as ReportType, options)
     }
 
-    const Reporter: ReporterConstructor = OWN_REPORTERS[reporter] ?? this.loadReporter(reporter)
+    const OwnReporter: ReporterConstructor | undefined = OWN_REPORTERS[reporter]
+    if (OwnReporter !== undefined) {
+      return new OwnReporter({ ...options, notes })
+    }
+
+    const Reporter: ReporterConstructor = this.loadReporter(reporter)
     const report: Report = new Reporter(options)
     if (typeof report.execute !== 'function') {
       throw this.createInvalidReporterError(reporter)

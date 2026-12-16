@@ -2,6 +2,7 @@ import type { Istanbun as IstanbunTypes } from '@@types/Istanbun'
 import { bunfigReader } from '@/Config/BunfigReader'
 import CoveragePlan from '@/Config/CoveragePlan'
 import CoverageCollector from '@/Coverage/CoverageCollector'
+import { patchCoverageCalculator } from '@/Coverage/PatchCoverageCalculator'
 import { thresholdChecker } from '@/Coverage/ThresholdChecker'
 import IstanbunError from '@/Errors/IstanbunError'
 import IstanbulReportWriter from '@/Report/IstanbulReportWriter'
@@ -49,6 +50,7 @@ export default class Istanbun {
    *
    * @throws {IstanbunError} WATCH_WITH_LCOV_FILE when both watch and lcovPath are set.
    * @throws {IstanbunError} OPEN_WITHOUT_HTML_REPORT when open is set without an html reporter.
+   * @throws {IstanbunError} GIT_DIFF_FAILED when git cannot compare with the changedSince reference.
    * @throws {IstanbunError} UNKNOWN_REPORTER
    *
    * @public
@@ -68,6 +70,9 @@ export default class Istanbun {
     this.collector = CoverageCollector.create(plan, workingDirectory)
     if (options.open === true) {
       this.htmlPageToOpen = this.resolveHtmlPage(plan.reporters)
+    }
+    if (options.changedSince !== undefined) {
+      patchCoverageCalculator.readChangedLines(options.changedSince, workingDirectory)
     }
     this.reportWriter = IstanbulReportWriter.create(
       this.outputDirectory,
@@ -179,7 +184,9 @@ export default class Istanbun {
     }
 
     const coverageMap: CoverageMap = this.collector.collect(contents)
-    this.reportWriter.write(coverageMap, this.plan.reporters)
+    const notes: string[] = this.createNotes(coverageMap)
+    this.reportWriter.write(coverageMap, this.plan.reporters, notes)
+    process.stdout.write(notes.map((note: string): string => `${note}\n`).join(''))
     this.lastCoverageMap = coverageMap
     this.hasFailedThreshold = this.checkThresholds(coverageMap)
     this.options.onReport?.(coverageMap)
@@ -187,6 +194,27 @@ export default class Istanbun {
 
     const written: string = (await this.readInputs(inputPaths)).join('\n')
     this.ownLcovOutput = written === content ? undefined : written
+  }
+
+  /**
+   * The lines that go with the reports: the patch coverage, when asked for.
+   *
+   * @param {CoverageMap} coverageMap The coverage of this cycle.
+   *
+   * @private
+   */
+  private createNotes(coverageMap: CoverageMap): string[] {
+    if (this.options.changedSince === undefined) {
+      return []
+    }
+
+    return [
+      patchCoverageCalculator.describe(
+        coverageMap,
+        this.options.changedSince,
+        this.workingDirectory,
+      ),
+    ]
   }
 
   /**

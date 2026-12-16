@@ -66,7 +66,7 @@ src/
   @types/                Shared type definitions
   Cli/                   Argument parsing, .env cleanup and the istanbun command
   Config/                bunfig.toml reading and the bun test invocation plan
-  Coverage/              lcov records → Istanbul coverage map, and the files no test loaded
+  Coverage/              coverage files → Istanbul coverage map, thresholds and patch coverage
   Errors/                IstanbunError
   Lcov/                  lcov parser
   Report/                Writes istanbul-reports output, the markdown reporter, opening the html report

@@ -94,6 +94,7 @@ describe('@/Istanbun', (): void => {
     ['WATCH_WITH_LCOV_FILE', { lcovPath: 'lcov.info', watch: true }],
     ['UNKNOWN_REPORTER', { reporters: ['nope'] }],
     ['OPEN_WITHOUT_HTML_REPORT', { open: true, reporters: ['json'] }],
+    ['GIT_DIFF_FAILED', { lcovPath: lcovFixturePath('bun.lcov'), changedSince: 'no-such-branch' }],
   ])(
     'should throw %s',
     async (code: IstanbunErrorCode, options: IstanbunTypes.Options): Promise<void> => {

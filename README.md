@@ -40,19 +40,21 @@ bunx istanbun --reporter ./reporters/markdown.ts          # a custom reporter mo
 bunx istanbun --watch --reporter html               # re-render after every bun test rerun
 bunx istanbun --reporter html --open                # open the html report when it is written
 bunx istanbun --all 'src/**/*.ts'                   # also list source files no test loaded
+bunx istanbun --changed-since origin/main           # also print the coverage of the changed lines
 bunx istanbun --reporter markdown                   # coverage/coverage.md, for a job summary
 ```
 
-| Flag                             | Default    | Meaning                                                 |
-| -------------------------------- | ---------- | ------------------------------------------------------- |
-| `--reporter <name>` (repeatable) | `text`     | Reporter name, package name or module path              |
-| `--output-dir <path>`            | `coverage` | Directory for file-based reporters                      |
-| `--lcov <path>` (repeatable)     | –          | Merge these lcov files instead of running `bun test`    |
-| `--all <glob>` (repeatable)      | –          | Also report matching source files no test loaded, at 0% |
-| `--open`                         | off        | Open the html report when it is written                 |
-| `--watch`                        | off        | Run `bun test --watch` and regenerate after every rerun |
-| `--help`                         |            | Print usage                                             |
-| `--`                             |            | Pass the remaining arguments to `bun test` verbatim     |
+| Flag                             | Default    | Meaning                                                  |
+| -------------------------------- | ---------- | -------------------------------------------------------- |
+| `--reporter <name>` (repeatable) | `text`     | Reporter name, package name or module path               |
+| `--output-dir <path>`            | `coverage` | Directory for file-based reporters                       |
+| `--lcov <path>` (repeatable)     | –          | Merge these lcov files instead of running `bun test`     |
+| `--all <glob>` (repeatable)      | –          | Also report matching source files no test loaded, at 0%  |
+| `--changed-since <ref>`          | –          | Also report the coverage of the lines changed since then |
+| `--open`                         | off        | Open the html report when it is written                  |
+| `--watch`                        | off        | Run `bun test --watch` and regenerate after every rerun  |
+| `--help`                         |            | Print usage                                              |
+| `--`                             |            | Pass the remaining arguments to `bun test` verbatim      |
 
 Every argument that is not one of the flags above, such as `--isolate`, `--timeout 5000` or
 `test/unit`, is passed to `bun test` unchanged and in its original order.
@@ -75,8 +77,9 @@ The exit code is the exit code of `bun test`, so a failing suite still fails you
 `--lcov` the exit code is `0`. When the tests pass and the coverage stays below a
 [threshold](#thresholds), the exit code is `1`. An istanbun flag without its value, an
 unknown reporter, `--watch` combined with `--lcov`, a missing `--lcov` file, a
-`--coverage-dir` argument, `--open` without an html reporter or a `bunfig.toml` that cannot
-produce lcov output exit with `2` before any test runs. When a run loads no source
+`--coverage-dir` argument, `--open` without an html reporter, a `--changed-since` reference
+git cannot compare with or a `bunfig.toml` that cannot produce lcov output exit with `2`
+before any test runs. When a run loads no source
 file at all, Bun writes no coverage; istanbun then prints a notice, writes no reports and still
 returns the exit code of `bun test`.
 
@@ -94,6 +97,13 @@ coverage for those, so without it they do not count at all. Quote the glob, or y
 expands it. istanbun cannot know which lines of such a file can execute, so it counts every
 line that holds code; the numbers for these files are an estimate. Files with only types,
 dependencies and the paths in `[test].coveragePathIgnorePatterns` are left out.
+
+`--changed-since` compares your working tree with the point where it left the git reference
+and prints the coverage of the lines you added or changed:
+`Patch coverage: 84% (42/50 changed lines since origin/main)`. Only lines that hold code
+count. The `markdown` reporter shows the same line above its table. Git needs the history
+for this, so use `fetch-depth: 0` with `actions/checkout`. Files git does not track yet are
+not counted.
 
 `--open` opens the page of the `html`, `html-spa` or `lcov` reporter with your default
 browser, once per run. Where nothing can open it, as in CI, istanbun prints a warning.
@@ -293,7 +303,7 @@ result.coverageMap // istanbul-lib-coverage CoverageMap
 ```
 
 Options: `reporters`, `outputDirectory`, `reporterOptions`, `watermarks`, `all`, `thresholds`,
-`open`, `bunTestArguments`, `lcovPath` (one path or a list to merge), `watch`,
+`changedSince`, `open`, `bunTestArguments`, `lcovPath` (one path or a list to merge), `watch`,
 `workingDirectory` and `onReport`. Unset options fall back to `bunfig.toml` as described
 above. In watch mode `run()` resolves when `bun test` exits and `onReport` is called after
 every rerun. Configuration errors throw an `IstanbunError` with a `code` such as
