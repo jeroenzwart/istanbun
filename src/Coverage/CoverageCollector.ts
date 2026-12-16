@@ -1,6 +1,7 @@
 import type { Lcov } from '@@types/Istanbun'
 import type CoveragePlan from '@/Config/CoveragePlan'
 import { coverageMapFactory } from '@/Coverage/CoverageMapFactory'
+import { ignoreHintFilter } from '@/Coverage/IgnoreHintFilter'
 import { unloadedFileScanner } from '@/Coverage/UnloadedFileScanner'
 import IstanbunError from '@/Errors/IstanbunError'
 import { lcovParser } from '@/Lcov/LcovParser'
@@ -40,8 +41,8 @@ export default class CoverageCollector {
 
   /**
    * Build one coverage map from lcov files and Istanbul json files. The map merges records of
-   * the same source file, adds the files no test loaded and keeps the files the `include` globs
-   * ask for.
+   * the same source file, adds the files no test loaded, leaves out what the sources mark as
+   * ignored and keeps the files the `include` globs ask for.
    *
    * @param {string[]} inputPaths Absolute paths of the coverage files.
    * @param {string[]} contents The content of each file, in the same order.
@@ -64,7 +65,10 @@ export default class CoverageCollector {
     })
 
     const coverageMap: CoverageMap = coverageMapFactory.create(
-      [...records, ...this.findUnloadedFiles(records)],
+      ignoreHintFilter.apply(
+        [...records, ...this.findUnloadedFiles(records)],
+        this.workingDirectory,
+      ),
       this.workingDirectory,
     )
     for (const jsonMap of jsonMaps) {

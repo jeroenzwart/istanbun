@@ -148,6 +148,26 @@ istanbun: Coverage for lines (87.5%) does not meet the threshold (90%)
 Bun's own `[test].coverageThreshold` works differently: Bun applies it to every file on its
 own and does not count the files `--all` adds.
 
+### Ignoring code
+
+istanbun leaves out the code your source files mark with the comments of c8 and Istanbul:
+
+```typescript
+/* istanbul ignore file */ // anywhere in the file: leave the whole file out
+
+/* c8 ignore next */ // the next line
+/* c8 ignore next 3 */ // the next three lines
+const fallback = load() /* c8 ignore next */ // after code: this line only
+
+/* c8 ignore start */
+// every line up to and including the stop comment
+/* c8 ignore stop */
+```
+
+The comments work on whole lines, as in c8. The function totals of a file come from Bun and
+do not change. `istanbul ignore next` is not supported: it ignores a statement, and Bun's
+coverage has lines only.
+
 ## CI recipes
 
 ### GitLab CI

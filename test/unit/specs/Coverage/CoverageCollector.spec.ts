@@ -6,6 +6,7 @@ import { readLcovFixture } from '#test/helpers/Fixtures'
 import TemporaryDirectory from '#test/helpers/TemporaryDirectory'
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 import type { CoverageMap } from 'istanbul-lib-coverage'
+import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 
 describe('@/Coverage/CoverageCollector', (): void => {
@@ -84,5 +85,27 @@ describe('@/Coverage/CoverageCollector', (): void => {
 
     // Assert
     expect(coverageMap.files()).toEqual([join(directory.path, 'src/math.ts')])
+  })
+
+  it('should leave out the lines a source marks as ignored', (): void => {
+    // Arrange
+    mkdirSync(join(directory.path, 'src'))
+    directory.write(
+      'src/math.ts',
+      ['one', 'two', 'three', '/* c8 ignore start */', ...Array<string>(7).fill('ignored')].join(
+        '\n',
+      ),
+    )
+
+    // Act
+    const coverageMap: CoverageMap = createCollector().collect(
+      [join(directory.path, 'lcov.info')],
+      [readLcovFixture('bun.lcov')],
+    )
+
+    // Assert
+    expect(
+      coverageMap.fileCoverageFor(join(directory.path, 'src/math.ts')).getLineCoverage(),
+    ).toEqual({ 1: 16, 2: 19, 3: 17 })
   })
 })
