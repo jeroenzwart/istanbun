@@ -2,6 +2,44 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.1.0](https://github.com/jeroenzwart/istanbun/releases/tag/v1.1.0) (2026-12-16)
+
+### Features
+
+- add reporter options, custom reporters and lcov merging ([031ad1a](https://github.com/jeroenzwart/istanbun/commit/031ad1afa0148c78e664503a0dddd003b6f29ea9))
+
+### Bug Fixes
+
+- **lcov:** reject fields that are not whole numbers ([a3518b0](https://github.com/jeroenzwart/istanbun/commit/a3518b0d32076eb46a70c4985562226569bfa2e5))
+- **lcov:** give functions with the same name their own hits ([3e2ed68](https://github.com/jeroenzwart/istanbun/commit/3e2ed68ea989412007ff0de87c6fe664baeede4d))
+- **report:** reject reporter modules without an execute method ([b2a7f37](https://github.com/jeroenzwart/istanbun/commit/b2a7f37fec51deb3d089276010e47d5ab53f05e9))
+- **cli:** reject --coverage-dir in the bun test arguments ([5cc1aa5](https://github.com/jeroenzwart/istanbun/commit/5cc1aa5659f26310289684d987d9725e4542b55a))
+- **runner:** start bun test with the running Bun ([26a889a](https://github.com/jeroenzwart/istanbun/commit/26a889ac0be587e254af7ffbadb06c4ddabe8eb3))
+- **runner:** forward SIGTERM and SIGHUP to bun test ([7575cc4](https://github.com/jeroenzwart/istanbun/commit/7575cc4065dc505c9209b46ae175e7629229e548))
+- **watch:** report again when a rerun leaves the coverage unchanged ([8fe50a0](https://github.com/jeroenzwart/istanbun/commit/8fe50a0c444d0041c54149d8dc19b6ce66bdce3e))
+- **cli:** warn when the .env cleanup cannot check the environment ([d54d8f5](https://github.com/jeroenzwart/istanbun/commit/d54d8f5bc644307ab9658defb3adb88fbc99d131))
+- **runner:** serialise overlapping report cycles in watch mode ([27a4a4f](https://github.com/jeroenzwart/istanbun/commit/27a4a4fba3216872a678eb17452689cbd7b3a5e8))
+
+### Tests
+
+- move waitUntil to a shared helper ([416a362](https://github.com/jeroenzwart/istanbun/commit/416a362703cb7f58a40348621fceabc4f7bc5be8))
+- **runner:** keep intended failures out of the CI annotations ([9d97200](https://github.com/jeroenzwart/istanbun/commit/9d972000f5ff67e2b153f89d806ed0c7bf8fbd0c))
+- **runner:** wait on conditions in the LcovWatcher spec ([51ab356](https://github.com/jeroenzwart/istanbun/commit/51ab356cbc14f7346ca9daef09f29d54ae7874de))
+
+### Build System
+
+- **deps:** update the development dependencies ([5e3ebb0](https://github.com/jeroenzwart/istanbun/commit/5e3ebb01d7475489d189628510a98dd6c2655cfd))
+- **knip:** treat the CLI bin as an entry point ([8ef3617](https://github.com/jeroenzwart/istanbun/commit/8ef3617bcd8ee82622371f942bfbdae3a9a73d08))
+
+### Continuous Integration
+
+- pin Bun and the action digests ([3389479](https://github.com/jeroenzwart/istanbun/commit/3389479e8f11eeb1803b5ccba4eecc6cb34619ec))
+- **checks:** run the tests on macOS too ([57b9cf8](https://github.com/jeroenzwart/istanbun/commit/57b9cf8a4f64df11b7017ca219ddfe795e44397d))
+- **workflows:** publish with Node 26 ([ed4e044](https://github.com/jeroenzwart/istanbun/commit/ed4e04472c1865c1877b5564f119276af7f88ae5))
+
+### Chores
+
+- **deps:** update dependency @stylistic/eslint-plugin to v6 ([6d1359b](https://github.com/jeroenzwart/istanbun/commit/6d1359bd7cb3d50de2eb495d40a1d1747c3119bc))
 ## [1.0.3](https://github.com/jeroenzwart/istanbun/releases/tag/v1.0.3) (2026-10-09)
 
 ### Bug Fixes
