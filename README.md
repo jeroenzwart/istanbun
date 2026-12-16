@@ -121,8 +121,11 @@ not counted.
 browser, once per run. Where nothing can open it, as in CI, istanbun prints a warning.
 
 A repeated `--lcov` merges the files into one report: hit counts of the same source line are
-added up. Use it for sharded CI jobs. The `SF` paths in every file are resolved against the
-working directory, so all files must come from runs in the same directory.
+added up. Use it for sharded CI jobs. The `SF` paths in a file are resolved against the
+working directory. In a monorepo, an lcov file inside a package holds paths relative to that
+package: a path that exists under the nearest directory with a `package.json` above the lcov
+file is resolved there, so `--lcov packages/a/coverage/lcov.info` run from the repository
+root finds `packages/a/src`.
 
 A path that ends in `.json` is read as an Istanbul coverage file, the `coverage-final.json`
 the `json` reporter writes, and merged with the rest. A json file from another tool counts

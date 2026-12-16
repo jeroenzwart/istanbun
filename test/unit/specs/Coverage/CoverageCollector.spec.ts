@@ -87,6 +87,31 @@ describe('@/Coverage/CoverageCollector', (): void => {
     expect(coverageMap.files()).toEqual([join(directory.path, 'src/math.ts')])
   })
 
+  it('should resolve the paths of an lcov file against the package that wrote it', (): void => {
+    // Arrange: only package a holds src/math.ts; package b has no such file.
+    mkdirSync(join(directory.path, 'packages/a/src'), { recursive: true })
+    mkdirSync(join(directory.path, 'packages/a/coverage'))
+    mkdirSync(join(directory.path, 'packages/b/coverage'), { recursive: true })
+    directory.write('packages/a/package.json', '{}')
+    directory.write('packages/b/package.json', '{}')
+    directory.write('packages/a/src/math.ts', 'export const one: number = 1\n')
+
+    // Act
+    const coverageMap: CoverageMap = createCollector().collect(
+      [
+        join(directory.path, 'packages/a/coverage/lcov.info'),
+        join(directory.path, 'packages/b/coverage/lcov.info'),
+      ],
+      [readLcovFixture('bun.lcov'), 'SF:src/other.ts\nDA:1,1\nend_of_record\n'],
+    )
+
+    // Assert
+    expect(coverageMap.files()).toEqual([
+      join(directory.path, 'packages/a/src/math.ts'),
+      join(directory.path, 'src/other.ts'),
+    ])
+  })
+
   it('should leave out the lines a source marks as ignored', (): void => {
     // Arrange
     mkdirSync(join(directory.path, 'src'))

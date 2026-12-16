@@ -6,7 +6,8 @@ import { unloadedFileScanner } from '@/Coverage/UnloadedFileScanner'
 import IstanbunError from '@/Errors/IstanbunError'
 import { lcovParser } from '@/Lcov/LcovParser'
 import { createCoverageMap, type CoverageMap, type CoverageMapData } from 'istanbul-lib-coverage'
-import { relative, resolve } from 'node:path'
+import { existsSync } from 'node:fs'
+import { dirname, join, relative, resolve, sep } from 'node:path'
 
 const JSON_EXTENSION: string = '.json'
 
@@ -61,7 +62,7 @@ export default class CoverageCollector {
 
         return
       }
-      records.push(...lcovParser.parse(content))
+      records.push(...this.parseLcov(inputPath, content))
     })
 
     const coverageMap: CoverageMap = coverageMapFactory.create(
@@ -101,6 +102,51 @@ export default class CoverageCollector {
         'Use a coverage-final.json, as the json reporter writes it.',
       )
     }
+  }
+
+  /**
+   * Parse an lcov file. In a monorepo the paths in an lcov file are relative to the package
+   * that ran the tests, so a path that exists in that package is resolved there.
+   *
+   * @param {string} inputPath Absolute path of the lcov file.
+   * @param {string} content The content of the file.
+   *
+   * @throws {IstanbunError} INVALID_LCOV
+   *
+   * @private
+   */
+  private parseLcov(inputPath: string, content: string): Lcov.FileRecord[] {
+    const packageDirectory: string | undefined = this.findPackageDirectory(dirname(inputPath))
+    const records: Lcov.FileRecord[] = lcovParser.parse(content)
+    if (packageDirectory === undefined) {
+      return records
+    }
+
+    return records.map((record: Lcov.FileRecord): Lcov.FileRecord => {
+      const path: string = resolve(packageDirectory, record.path)
+
+      return existsSync(path) === true ? { ...record, path } : record
+    })
+  }
+
+  /**
+   * The nearest directory with a package.json between the given directory and the working
+   * directory, or undefined when the working directory itself is the nearest.
+   *
+   * @param {string} directory Absolute directory to start from.
+   *
+   * @private
+   */
+  private findPackageDirectory(directory: string): string | undefined {
+    let current: string = directory
+    while (current.startsWith(`${this.workingDirectory}${sep}`) === true) {
+      if (existsSync(join(current, 'package.json')) === true) {
+        return current
+      }
+      current = dirname(current)
+    }
+
+    return undefined
   }
 
   /**
