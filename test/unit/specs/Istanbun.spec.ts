@@ -149,4 +149,41 @@ describe('@/Istanbun', (): void => {
     expect(result.coverageMap.files()).toHaveLength(2)
     expect(untested.getLineCoverage()).toEqual({ 1: 0 })
   })
+
+  it('should fail a run whose coverage stays below a threshold', async (): Promise<void> => {
+    // Arrange
+    const stderr: Mock<typeof process.stderr.write> = spyOn(
+      process.stderr,
+      'write',
+    ).mockReturnValue(true)
+
+    // Act
+    const result: IstanbunTypes.Result = await Istanbun.create({
+      workingDirectory: directory.path,
+      lcovPath: lcovFixturePath('bun.lcov'),
+      reporters: ['json'],
+      thresholds: { lines: 50, functions: 40 },
+    }).run()
+
+    // Assert
+    expect(result.exitCode).toBe(1)
+    expect(stderr.mock.calls).toEqual([
+      ['istanbun: Coverage for lines (44.44%) does not meet the threshold (50%)\n'],
+    ])
+  })
+
+  it('should pass a run whose coverage meets the thresholds from bunfig.toml', async (): Promise<void> => {
+    // Arrange
+    directory.write('bunfig.toml', '[istanbun.thresholds]\nlines = 44.44\n')
+
+    // Act
+    const result: IstanbunTypes.Result = await Istanbun.create({
+      workingDirectory: directory.path,
+      lcovPath: lcovFixturePath('bun.lcov'),
+      reporters: ['json'],
+    }).run()
+
+    // Assert
+    expect(result.exitCode).toBe(0)
+  })
 })

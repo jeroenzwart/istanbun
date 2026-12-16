@@ -37,6 +37,7 @@ export default class BunfigReader {
         reporterOptions: this.readReporterOptions(istanbun),
         watermarks: this.readWatermarks(istanbun),
         all: this.readStringList(istanbun, 'all'),
+        thresholds: this.readThresholds(istanbun),
       },
     }
   }
@@ -120,6 +121,29 @@ export default class BunfigReader {
     }
 
     return watermarks
+  }
+
+  /**
+   * Read `[istanbun.thresholds]`: a number per metric; other entries are ignored.
+   *
+   * @param {Table} istanbun The [istanbun] table.
+   *
+   * @private
+   */
+  private readThresholds(istanbun: Table): Istanbun.Thresholds | undefined {
+    if (istanbun.thresholds === undefined) {
+      return undefined
+    }
+
+    const table: Table = this.readTable(istanbun, 'thresholds')
+    const thresholds: Record<string, number> = {}
+    for (const [metric, value] of Object.entries(table)) {
+      if (typeof value === 'number') {
+        thresholds[metric] = value
+      }
+    }
+
+    return thresholds
   }
 
   /**

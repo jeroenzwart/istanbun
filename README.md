@@ -72,10 +72,11 @@ is written. Use `--output-dir` for the report directory, or set `[test].coverage
 `bunfig.toml`.
 
 The exit code is the exit code of `bun test`, so a failing suite still fails your CI. With
-`--lcov` the exit code is `0`. An istanbun flag without its value, an unknown reporter,
-`--watch` combined with `--lcov`, a missing `--lcov` file, a `--coverage-dir` argument,
-`--open` without an html reporter or a `bunfig.toml` that cannot produce lcov output exit
-with `2` before any test runs. When a run loads no source
+`--lcov` the exit code is `0`. When the tests pass and the coverage stays below a
+[threshold](#thresholds), the exit code is `1`. An istanbun flag without its value, an
+unknown reporter, `--watch` combined with `--lcov`, a missing `--lcov` file, a
+`--coverage-dir` argument, `--open` without an html reporter or a `bunfig.toml` that cannot
+produce lcov output exit with `2` before any test runs. When a run loads no source
 file at all, Bun writes no coverage; istanbun then prints a notice, writes no reports and still
 returns the exit code of `bun test`.
 
@@ -100,6 +101,25 @@ browser, once per run. Where nothing can open it, as in CI, istanbun prints a wa
 A repeated `--lcov` merges the files into one report: hit counts of the same source line are
 added up. Use it for sharded CI jobs. The `SF` paths in every file are resolved against the
 working directory, so all files must come from runs in the same directory.
+
+### Thresholds
+
+```toml
+[istanbun.thresholds]
+lines = 90
+functions = 80
+```
+
+A threshold is the minimum percentage for all files together, per metric: `lines`,
+`functions`, `statements` or `branches`. When the coverage stays below one, istanbun names
+the metric on stderr and the run exits with `1`:
+
+```
+istanbun: Coverage for lines (87.5%) does not meet the threshold (90%)
+```
+
+Bun's own `[test].coverageThreshold` works differently: Bun applies it to every file on its
+own and does not count the files `--all` adds.
 
 ## CI recipes
 
@@ -159,6 +179,9 @@ coverageDir = "coverage"              # Bun's own setting
 reporters = ["html", "text-summary"]
 outputDir = "coverage"
 all = ["src/**/*.ts"]                 # same as --all
+
+[istanbun.thresholds]                 # see "Thresholds"
+lines = 90
 
 [istanbun.watermarks]                 # below the first number is low, from the second is high
 lines = [60, 90]
@@ -269,9 +292,9 @@ result.exitCode // exit code of bun test
 result.coverageMap // istanbul-lib-coverage CoverageMap
 ```
 
-Options: `reporters`, `outputDirectory`, `reporterOptions`, `watermarks`, `all`, `open`,
-`bunTestArguments`, `lcovPath` (one path or a list to merge), `watch`, `workingDirectory` and
-`onReport`. Unset options fall back to `bunfig.toml` as described
+Options: `reporters`, `outputDirectory`, `reporterOptions`, `watermarks`, `all`, `thresholds`,
+`open`, `bunTestArguments`, `lcovPath` (one path or a list to merge), `watch`,
+`workingDirectory` and `onReport`. Unset options fall back to `bunfig.toml` as described
 above. In watch mode `run()` resolves when `bun test` exits and `onReport` is called after
 every rerun. Configuration errors throw an `IstanbunError` with a `code` such as
 `UNKNOWN_REPORTER` or `LCOV_REPORTER_NOT_CONFIGURED` and an optional `hint`.

@@ -12,6 +12,8 @@ export namespace Istanbun {
     watermarks?: Watermarks
     /** Globs of the source files to report at 0% when no test loaded them; falls back to `[istanbun].all`. */
     all?: string[]
+    /** Minimum percentage per metric for all files together, e.g. `{ lines: 90 }`; falls back to `[istanbun.thresholds]`. */
+    thresholds?: Thresholds
     /** Open the html report when the reports are written; needs the `html`, `html-spa` or `lcov` reporter. */
     open?: boolean
     /** Arguments passed through to `bun test`. */
@@ -33,9 +35,11 @@ export namespace Istanbun {
 
   export type ReporterOptions = Record<string, Record<string, unknown>>
 
-  export type Watermarks = Partial<
-    Record<'statements' | 'functions' | 'branches' | 'lines', [number, number]>
-  >
+  export type Metric = 'statements' | 'functions' | 'branches' | 'lines'
+
+  export type Watermarks = Partial<Record<Metric, [number, number]>>
+
+  export type Thresholds = Partial<Record<Metric, number>>
 
   export type ReportListener = (coverageMap: CoverageMap) => void
 
@@ -89,6 +93,7 @@ export namespace Bunfig {
     reporterOptions?: Istanbun.ReporterOptions
     watermarks?: Istanbun.Watermarks
     all?: string[]
+    thresholds?: Istanbun.Thresholds
   }
 }
 

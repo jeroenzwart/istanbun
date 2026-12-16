@@ -2,11 +2,12 @@ import type { Istanbun as IstanbunTypes } from '@@types/Istanbun'
 import { bunfigReader } from '@/Config/BunfigReader'
 import CoveragePlan from '@/Config/CoveragePlan'
 import CoverageCollector from '@/Coverage/CoverageCollector'
+import { thresholdChecker } from '@/Coverage/ThresholdChecker'
 import IstanbunError from '@/Errors/IstanbunError'
 import IstanbulReportWriter from '@/Report/IstanbulReportWriter'
 import { reportOpener } from '@/Report/ReportOpener'
 import BunTestRunner from '@/Runner/BunTestRunner'
-import { createCoverageMap, type CoverageMap } from 'istanbul-lib-coverage'
+import { createCoverageMap, type CoverageMap, type CoverageSummary } from 'istanbul-lib-coverage'
 import { existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
@@ -17,6 +18,7 @@ export default class Istanbun {
   private readonly reportWriter: IstanbulReportWriter
   private readonly collector: CoverageCollector
   private readonly outputDirectory: string
+  private hasFailedThreshold: boolean = false
   private htmlPageToOpen: string | undefined = undefined
   private ownLcovOutput: string | undefined = undefined
   private lastCoverageMap: CoverageMap = createCoverageMap({})
@@ -77,8 +79,9 @@ export default class Istanbun {
   }
 
   /**
-   * Run `bun test` (or convert the given lcov files) and write the reports. The coverage map in
-   * the result is empty when `bun test` was interrupted before it wrote any coverage.
+   * Run `bun test` (or convert the given coverage files) and write the reports. The coverage map
+   * in the result is empty when `bun test` was interrupted before it wrote any coverage. The
+   * exit code is 1 when the tests pass and the coverage stays below a threshold.
    *
    * @throws {IstanbunError} LCOV_FILE_NOT_FOUND, INVALID_LCOV
    *
@@ -91,7 +94,7 @@ export default class Istanbun {
         .map((lcovPath: string): string => this.resolveLcovFile(lcovPath))
       await this.report(lcovPaths)
 
-      return { exitCode: 0, coverageMap: this.lastCoverageMap }
+      return { exitCode: this.resolveExitCode(0), coverageMap: this.lastCoverageMap }
     }
 
     const runner: BunTestRunner = BunTestRunner.create(
@@ -104,7 +107,18 @@ export default class Istanbun {
       (lcovPath: string): Promise<void> => this.report([lcovPath]),
     )
 
-    return { exitCode, coverageMap: this.lastCoverageMap }
+    return { exitCode: this.resolveExitCode(exitCode), coverageMap: this.lastCoverageMap }
+  }
+
+  /**
+   * A run that passes its tests still fails when the last report missed a threshold.
+   *
+   * @param {number} exitCode The exit code of `bun test`, or 0 when no tests ran.
+   *
+   * @private
+   */
+  private resolveExitCode(exitCode: number): number {
+    return exitCode === 0 && this.hasFailedThreshold === true ? 1 : exitCode
   }
 
   /**
@@ -148,7 +162,7 @@ export default class Istanbun {
   }
 
   /**
-   * One report cycle: read → collect → write → notify. The `lcov` and `lcovonly`
+   * One report cycle: read → collect → write → check → notify. The `lcov` and `lcovonly`
    * reporters write lcov.info into the output directory, which may be the directory the watcher
    * is watching. A cycle that reads back what the previous cycle wrote is skipped, which stops
    * that feedback loop without skipping a rerun that left the coverage unchanged.
@@ -167,11 +181,29 @@ export default class Istanbun {
     const coverageMap: CoverageMap = this.collector.collect(contents)
     this.reportWriter.write(coverageMap, this.plan.reporters)
     this.lastCoverageMap = coverageMap
+    this.hasFailedThreshold = this.checkThresholds(coverageMap)
     this.options.onReport?.(coverageMap)
     this.openHtmlPageOnce()
 
     const written: string = (await this.readInputs(inputPaths)).join('\n')
     this.ownLcovOutput = written === content ? undefined : written
+  }
+
+  /**
+   * Print the thresholds the coverage misses.
+   *
+   * @param {CoverageMap} coverageMap The coverage of this cycle.
+   *
+   * @private
+   */
+  private checkThresholds(coverageMap: CoverageMap): boolean {
+    const summary: CoverageSummary = coverageMap.getCoverageSummary()
+    const failures: string[] = thresholdChecker.findFailures(summary, this.plan.thresholds)
+    for (const message of failures) {
+      process.stderr.write(`istanbun: ${message}\n`)
+    }
+
+    return failures.length > 0
   }
 
   /**
