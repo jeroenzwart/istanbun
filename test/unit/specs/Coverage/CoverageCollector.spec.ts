@@ -16,11 +16,12 @@ describe('@/Coverage/CoverageCollector', (): void => {
    * Create a collector for the temporary directory.
    *
    * @param {string[]} include The `include` globs.
+   * @param {string[]} all The `all` globs.
    */
-  function createCollector(include: string[] = []): CoverageCollector {
+  function createCollector(include: string[] = [], all: string[] = []): CoverageCollector {
     const plan: CoveragePlan = CoveragePlan.create(
       { test: {}, istanbun: {} },
-      { include, lcovPath: 'lcov.info' },
+      { include, all, lcovPath: 'lcov.info' },
     )
 
     return CoverageCollector.create(plan, directory.path)
@@ -58,6 +59,34 @@ describe('@/Coverage/CoverageCollector', (): void => {
     // Assert
     expect(coverageMap.files()).toEqual([join(directory.path, 'src/math.ts'), path])
     expect(coverageMap.fileCoverageFor(path).getLineCoverage()).toEqual({ 1: 5 })
+  })
+
+  it('should not add a file from a json file as a file no test loaded', (): void => {
+    // Arrange: the source holds two lines with code, the json covers one statement.
+    const path: string = directory.write('other.ts', 'export const one = 1\nexport const two = 2\n')
+    const json: string = JSON.stringify({
+      [path]: {
+        path,
+        statementMap: { 0: { start: { line: 1, column: 7 }, end: { line: 1, column: 20 } } },
+        fnMap: {},
+        branchMap: {},
+        s: { 0: 5 },
+        f: {},
+        b: {},
+      },
+    })
+
+    // Act
+    const coverageMap: CoverageMap = createCollector([], ['*.ts']).collect(
+      [join(directory.path, 'coverage-final.json')],
+      [json],
+    )
+
+    // Assert
+    expect(coverageMap.fileCoverageFor(path).toSummary().statements).toMatchObject({
+      total: 1,
+      covered: 1,
+    })
   })
 
   it.each(['not json', '{"total":{"lines":{"pct":80}}}'])(

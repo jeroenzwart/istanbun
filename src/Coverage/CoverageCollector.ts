@@ -67,7 +67,7 @@ export default class CoverageCollector {
 
     const coverageMap: CoverageMap = coverageMapFactory.create(
       ignoreHintFilter.apply(
-        [...records, ...this.findUnloadedFiles(records)],
+        [...records, ...this.findUnloadedFiles(records, jsonMaps)],
         this.workingDirectory,
       ),
       this.workingDirectory,
@@ -150,20 +150,27 @@ export default class CoverageCollector {
   }
 
   /**
-   * The source files that match the `all` globs and have no record of their own.
+   * The source files that match the `all` globs and have no coverage of their own.
    *
    * @param {Lcov.FileRecord[]} records The records from the lcov files.
+   * @param {CoverageMap[]} jsonMaps The coverage from the Istanbul json files.
    *
    * @private
    */
-  private findUnloadedFiles(records: Lcov.FileRecord[]): Lcov.FileRecord[] {
+  private findUnloadedFiles(
+    records: Lcov.FileRecord[],
+    jsonMaps: CoverageMap[],
+  ): Lcov.FileRecord[] {
     if (this.plan.all.length === 0) {
       return []
     }
 
-    const loadedPaths: Set<string> = new Set<string>(
-      records.map((record: Lcov.FileRecord): string => resolve(this.workingDirectory, record.path)),
-    )
+    const loadedPaths: Set<string> = new Set<string>([
+      ...records.map((record: Lcov.FileRecord): string =>
+        resolve(this.workingDirectory, record.path),
+      ),
+      ...jsonMaps.flatMap((jsonMap: CoverageMap): string[] => jsonMap.files()),
+    ])
 
     return unloadedFileScanner.scan(
       this.plan.all,
