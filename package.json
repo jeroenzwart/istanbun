@@ -65,7 +65,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "release": "shipmark release"
+    "release": "shipmark release --create-release"
   },
   "dependencies": {
     "istanbul-lib-coverage": "^3.2.2",
