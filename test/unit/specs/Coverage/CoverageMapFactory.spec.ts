@@ -72,4 +72,54 @@ describe('@/Coverage/CoverageMapFactory', (): void => {
   it('should create an empty map for no records', (): void => {
     expect(factory.create([], '/project').files()).toEqual([])
   })
+
+  it('should count unnamed functions from the totals when there are no function records', (): void => {
+    // Arrange
+    const totalsOnly: Lcov.FileRecord = {
+      path: 'src/math.ts',
+      lines: new Map<number, number>([[1, 1]]),
+      functions: [],
+      branches: [],
+      functionTotals: { found: 3, hit: 2 },
+    }
+
+    // Act
+    const fileCoverage: FileCoverage = factory
+      .create([totalsOnly], '/project')
+      .fileCoverageFor('/project/src/math.ts')
+
+    // Assert
+    expect(fileCoverage.f).toEqual({ 0: 1, 1: 1, 2: 0 })
+    expect(fileCoverage.toSummary().functions).toMatchObject({ total: 3, covered: 2 })
+  })
+
+  it('should prefer function records over the totals', (): void => {
+    // Act
+    const fileCoverage: FileCoverage = factory
+      .create([{ ...record, functionTotals: { found: 9, hit: 9 } }], '/project')
+      .fileCoverageFor('/project/src/full.ts')
+
+    // Assert
+    expect(fileCoverage.f).toEqual({ 0: 3, 1: 0 })
+  })
+
+  it('should keep every unnamed function when the same file is merged', (): void => {
+    // Arrange
+    const firstRun: Lcov.FileRecord = {
+      path: 'src/math.ts',
+      lines: new Map<number, number>([[1, 1]]),
+      functions: [],
+      branches: [],
+      functionTotals: { found: 3, hit: 1 },
+    }
+    const secondRun: Lcov.FileRecord = { ...firstRun, functionTotals: { found: 3, hit: 2 } }
+
+    // Act
+    const fileCoverage: FileCoverage = factory
+      .create([firstRun, secondRun], '/project')
+      .fileCoverageFor('/project/src/math.ts')
+
+    // Assert
+    expect(fileCoverage.toSummary().functions).toMatchObject({ total: 3, covered: 2 })
+  })
 })

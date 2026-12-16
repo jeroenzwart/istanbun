@@ -110,7 +110,8 @@ These were measured on Bun 1.4.2 and shape the runner and config code:
   `--coverage-reporter` and `--coverage-dir` CLI flags, contrary to Bun's documentation.
   `src/Config/CoveragePlan.ts` handles this.
 - Bun's lcov has no `FN`, `FNDA` or `BRDA` records, so function names and branches are
-  missing from the reports.
+  missing from the reports. It does have the totals `FNF` and `FNH`, which
+  `src/Coverage/CoverageMapFactory.ts` turns into unnamed functions.
 - `bun test --watch` rewrites `lcov.info` on every rerun. Touching a source file does not
   trigger a rerun; only changing its content does.
 - Bun writes no `lcov.info` when a run loads no source file (only test files, a filter without

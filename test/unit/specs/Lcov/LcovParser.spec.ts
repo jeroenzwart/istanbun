@@ -78,6 +78,15 @@ describe('@/Lcov/LcovParser', (): void => {
     ])
   })
 
+  it('should read the function totals Bun writes instead of function records', (): void => {
+    // Act
+    const [record]: Lcov.FileRecord[] = parser.parse(readLcovFixture('bun.lcov'))
+
+    // Assert
+    expect(record?.functions).toEqual([])
+    expect(record?.functionTotals).toEqual({ found: 2, hit: 1 })
+  })
+
   it('should ignore unknown keys and lines outside a record', (): void => {
     // Arrange
     const content: string = 'DA:9,9\nTN:name\nSF:a.ts\nLF:1\nnoise\nDA:1,2\nend_of_record\n'

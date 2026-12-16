@@ -90,7 +90,28 @@ export default class LcovParser {
 
     if (key === 'BRDA') {
       this.applyBranch(record, value)
+
+      return
     }
+
+    if (key === 'FNF' || key === 'FNH') {
+      this.applyFunctionTotal(record, key, value)
+    }
+  }
+
+  /**
+   * FNF:<functions found> and FNH:<functions hit>.
+   *
+   * @param {Lcov.FileRecord} record The record being built.
+   * @param {'FNF' | 'FNH'} key Which of the two totals the line holds.
+   * @param {string} value The part after the key.
+   *
+   * @private
+   */
+  private applyFunctionTotal(record: Lcov.FileRecord, key: 'FNF' | 'FNH', value: string): void {
+    const count: number = this.parseInteger(value, `${key}:${value}`)
+    const totals: Lcov.FunctionTotals = record.functionTotals ?? { found: 0, hit: 0 }
+    record.functionTotals = key === 'FNF' ? { ...totals, found: count } : { ...totals, hit: count }
   }
 
   /**

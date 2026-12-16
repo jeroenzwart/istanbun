@@ -196,10 +196,13 @@ export a reporter class with `INVALID_REPORTER`, both before any test runs.
 **No function names or branches.** Bun's lcov contains per-line hit counts and function
 totals only. JavaScriptCore reports neither branches nor function names, as Bun's own
 cobertura reporter PR puts it ([oven-sh/bun#40218](https://github.com/oven-sh/bun/pull/40218);
-see also [oven-sh/bun#7100](https://github.com/oven-sh/bun/issues/7100)). Reports therefore
-show statements and lines, while functions and branches read `100% (0/0)`. istanbun already
-parses `FN`, `FNDA` and `BRDA` records, so richer output from a future Bun is picked up
-automatically.
+see also [oven-sh/bun#7100](https://github.com/oven-sh/bun/issues/7100)). Branches therefore
+read `100% (0/0)`. Functions show the totals Bun reports, such as `66.66% (2/3)`, but not
+which function is uncovered: istanbun lists them as `(unnamed_0)`, `(unnamed_1)` and so on,
+at line `0`, in the reports that name functions (`cobertura`, `lcov`). When several lcov
+files are merged, the function total of a file is the highest count of one run, which can be
+lower than the real total. istanbun already parses `FN`, `FNDA` and `BRDA` records, so richer
+output from a future Bun is picked up automatically.
 
 **bunfig overrides the CLI.** Bun's documentation says command-line flags override
 `bunfig.toml`, but for coverage the opposite holds (measured on Bun 1.4.2):

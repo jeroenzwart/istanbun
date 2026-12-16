@@ -38,6 +38,13 @@ export namespace Lcov {
     lines: Map<number, number>
     functions: FunctionRecord[]
     branches: BranchRecord[]
+    /** FNF and FNH: Bun writes these counts, but no record per function. */
+    functionTotals?: FunctionTotals
+  }
+
+  export type FunctionTotals = {
+    found: number
+    hit: number
   }
 
   export type FunctionRecord = {

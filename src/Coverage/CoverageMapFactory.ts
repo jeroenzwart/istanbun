@@ -48,7 +48,7 @@ export default class CoverageMapFactory {
     }
 
     this.addStatements(data, record.lines)
-    this.addFunctions(data, record.functions)
+    this.addFunctions(data, this.resolveFunctions(record))
     this.addBranches(data, record.branches)
 
     return createFileCoverage(data)
@@ -74,7 +74,32 @@ export default class CoverageMapFactory {
   }
 
   /**
-   * Map FN/FNDA records. Empty with Bun today (ponytail: JSC emits no function names).
+   * The function records, or unnamed functions made from the totals when there are none: Bun
+   * writes how many functions it found and hit, but not which. The first ones count as hit.
+   * They get line 0, so reports show the right numbers without pointing at a wrong line.
+   *
+   * @param {Lcov.FileRecord} record The record to convert.
+   *
+   * @private
+   */
+  private resolveFunctions(record: Lcov.FileRecord): Lcov.FunctionRecord[] {
+    const totals: Lcov.FunctionTotals | undefined = record.functionTotals
+    if (record.functions.length > 0 || totals === undefined) {
+      return record.functions
+    }
+
+    return Array.from(
+      { length: totals.found },
+      (_value: unknown, index: number): Lcov.FunctionRecord => ({
+        name: `(unnamed_${index})`,
+        line: 0,
+        hits: index < totals.hit ? 1 : 0,
+      }),
+    )
+  }
+
+  /**
+   * Map function records to Istanbul functions.
    *
    * @param {FileCoverageData} data The coverage data being built.
    * @param {Lcov.FunctionRecord[]} functions Parsed function records.
@@ -84,7 +109,7 @@ export default class CoverageMapFactory {
   private addFunctions(data: FileCoverageData, functions: Lcov.FunctionRecord[]): void {
     functions.forEach((functionRecord: Lcov.FunctionRecord, index: number): void => {
       const id: string = String(index)
-      const range: Range = this.createLineRange(functionRecord.line)
+      const range: Range = this.createFunctionRange(functionRecord.line, index)
       data.fnMap[id] = {
         name: functionRecord.name,
         decl: range,
@@ -93,6 +118,27 @@ export default class CoverageMapFactory {
       }
       data.f[id] = functionRecord.hits
     })
+  }
+
+  /**
+   * The line of the function, or its own point on line 0 when the line is unknown. Istanbul
+   * merges the functions of two runs by location, so functions without a line would otherwise
+   * all become one.
+   *
+   * @param {number} line The 1-based line number, or 0 when unknown.
+   * @param {number} index The position of the function in the file.
+   *
+   * @private
+   */
+  private createFunctionRange(line: number, index: number): Range {
+    if (line > 0) {
+      return this.createLineRange(line)
+    }
+
+    return {
+      start: { line: 0, column: index },
+      end: { line: 0, column: index },
+    }
   }
 
   /**
