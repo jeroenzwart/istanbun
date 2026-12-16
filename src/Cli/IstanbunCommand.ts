@@ -11,7 +11,7 @@ are not istanbun options are passed to bun test; everything after -- is passed v
 Options:
   --reporter <name>     reporter name, package or module path, repeatable (default: text, or bunfig)
   --output-dir <path>   directory for file-based reporters (default: coverage, or bunfig)
-  --lcov <path>         convert existing lcov files instead of running bun test, repeatable
+  --lcov <path>         convert existing lcov or Istanbul json files instead of running bun test, repeatable
   --all <glob>          also report source files no test loaded, at 0%, repeatable; quote the glob
   --changed-since <ref> also report the coverage of the lines changed since a git reference
   --open                open the html report when it is written

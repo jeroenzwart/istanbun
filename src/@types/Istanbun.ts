@@ -20,7 +20,7 @@ export namespace Istanbun {
     open?: boolean
     /** Arguments passed through to `bun test`. */
     bunTestArguments?: string[]
-    /** Convert these lcov files (merged into one report) instead of running `bun test`. */
+    /** Convert these lcov or Istanbul json files (merged into one report) instead of running `bun test`. */
     lcovPath?: string | string[]
     /** Run `bun test --watch` and regenerate reports after every rerun. */
     watch?: boolean
@@ -119,6 +119,7 @@ export type IstanbunErrorCode =
   | 'COVERAGE_DIRECTORY_ARGUMENT'
   | 'GIT_DIFF_FAILED'
   | 'INVALID_BUNFIG'
+  | 'INVALID_COVERAGE_JSON'
   | 'INVALID_LCOV'
   | 'INVALID_REPORTER'
   | 'INVALID_REPORTER_LIST'

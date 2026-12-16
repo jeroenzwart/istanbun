@@ -1,0 +1,75 @@
+import type { IstanbunErrorCode } from '@@types/Istanbun'
+import CoveragePlan from '@/Config/CoveragePlan'
+import CoverageCollector from '@/Coverage/CoverageCollector'
+import IstanbunError from '@/Errors/IstanbunError'
+import { readLcovFixture } from '#test/helpers/Fixtures'
+import TemporaryDirectory from '#test/helpers/TemporaryDirectory'
+import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
+import type { CoverageMap } from 'istanbul-lib-coverage'
+import { join } from 'node:path'
+
+describe('@/Coverage/CoverageCollector', (): void => {
+  let directory: TemporaryDirectory
+
+  /**
+   * Create a collector for the temporary directory.
+   */
+  function createCollector(): CoverageCollector {
+    const plan: CoveragePlan = CoveragePlan.create(
+      { test: {}, istanbun: {} },
+      { lcovPath: 'lcov.info' },
+    )
+
+    return CoverageCollector.create(plan, directory.path)
+  }
+
+  beforeEach((): void => {
+    directory = TemporaryDirectory.create()
+  })
+
+  afterEach((): void => {
+    directory.remove()
+  })
+
+  it('should merge an Istanbul json file with an lcov file', (): void => {
+    // Arrange
+    const path: string = join(directory.path, 'src/other.ts')
+    const json: string = JSON.stringify({
+      [path]: {
+        path,
+        statementMap: { 0: { start: { line: 1, column: 0 }, end: { line: 1, column: 9 } } },
+        fnMap: {},
+        branchMap: {},
+        s: { 0: 5 },
+        f: {},
+        b: {},
+      },
+    })
+
+    // Act
+    const coverageMap: CoverageMap = createCollector().collect(
+      [join(directory.path, 'lcov.info'), join(directory.path, 'coverage-final.json')],
+      [readLcovFixture('bun.lcov'), json],
+    )
+
+    // Assert
+    expect(coverageMap.files()).toEqual([join(directory.path, 'src/math.ts'), path])
+    expect(coverageMap.fileCoverageFor(path).getLineCoverage()).toEqual({ 1: 5 })
+  })
+
+  it.each(['not json', '{"total":{"lines":{"pct":80}}}'])(
+    'should reject the json content %p',
+    (content: string): void => {
+      // Act
+      let code: IstanbunErrorCode | undefined = undefined
+      try {
+        createCollector().collect([join(directory.path, 'coverage-summary.json')], [content])
+      } catch (error) {
+        code = error instanceof IstanbunError ? error.code : undefined
+      }
+
+      // Assert
+      expect(code).toBe('INVALID_COVERAGE_JSON')
+    },
+  )
+})

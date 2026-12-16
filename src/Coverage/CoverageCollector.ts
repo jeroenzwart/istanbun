@@ -2,9 +2,12 @@ import type { Lcov } from '@@types/Istanbun'
 import type CoveragePlan from '@/Config/CoveragePlan'
 import { coverageMapFactory } from '@/Coverage/CoverageMapFactory'
 import { unloadedFileScanner } from '@/Coverage/UnloadedFileScanner'
+import IstanbunError from '@/Errors/IstanbunError'
 import { lcovParser } from '@/Lcov/LcovParser'
-import type { CoverageMap } from 'istanbul-lib-coverage'
+import { createCoverageMap, type CoverageMap, type CoverageMapData } from 'istanbul-lib-coverage'
 import { resolve } from 'node:path'
+
+const JSON_EXTENSION: string = '.json'
 
 export default class CoverageCollector {
   private readonly plan: CoveragePlan
@@ -36,24 +39,62 @@ export default class CoverageCollector {
   }
 
   /**
-   * Build one coverage map from the content of lcov files. The map merges records of the same
-   * source file and adds the files no test loaded.
+   * Build one coverage map from lcov files and Istanbul json files. The map merges records of
+   * the same source file and adds the files no test loaded.
    *
-   * @param {string[]} contents The content of each lcov file.
+   * @param {string[]} inputPaths Absolute paths of the coverage files.
+   * @param {string[]} contents The content of each file, in the same order.
    *
-   * @throws {IstanbunError} INVALID_LCOV
+   * @throws {IstanbunError} INVALID_LCOV, INVALID_COVERAGE_JSON
    *
    * @public
    */
-  public collect(contents: string[]): CoverageMap {
-    const records: Lcov.FileRecord[] = contents.flatMap((content: string): Lcov.FileRecord[] =>
-      lcovParser.parse(content),
-    )
+  public collect(inputPaths: string[], contents: string[]): CoverageMap {
+    const records: Lcov.FileRecord[] = []
+    const jsonMaps: CoverageMap[] = []
+    inputPaths.forEach((inputPath: string, index: number): void => {
+      const content: string = contents[index] as string
+      if (inputPath.endsWith(JSON_EXTENSION) === true) {
+        jsonMaps.push(this.parseJson(inputPath, content))
 
-    return coverageMapFactory.create(
+        return
+      }
+      records.push(...lcovParser.parse(content))
+    })
+
+    const coverageMap: CoverageMap = coverageMapFactory.create(
       [...records, ...this.findUnloadedFiles(records)],
       this.workingDirectory,
     )
+    for (const jsonMap of jsonMaps) {
+      coverageMap.merge(jsonMap)
+    }
+
+    return coverageMap
+  }
+
+  /**
+   * Parse an Istanbul coverage file, as the `json` reporter writes it.
+   *
+   * @param {string} inputPath The path of the file, for the error message.
+   * @param {string} content The content of the file.
+   *
+   * @throws {IstanbunError} INVALID_COVERAGE_JSON
+   *
+   * @private
+   */
+  private parseJson(inputPath: string, content: string): CoverageMap {
+    try {
+      return createCoverageMap(JSON.parse(content) as CoverageMapData)
+    } catch (error) {
+      const reason: string = error instanceof Error ? error.message : String(error)
+
+      throw new IstanbunError(
+        'INVALID_COVERAGE_JSON',
+        `${inputPath} is not an Istanbul coverage file: ${reason}`,
+        'Use a coverage-final.json, as the json reporter writes it.',
+      )
+    }
   }
 
   /**

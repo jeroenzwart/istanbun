@@ -88,7 +88,7 @@ export default class Istanbun {
    * in the result is empty when `bun test` was interrupted before it wrote any coverage. The
    * exit code is 1 when the tests pass and the coverage stays below a threshold.
    *
-   * @throws {IstanbunError} LCOV_FILE_NOT_FOUND, INVALID_LCOV
+   * @throws {IstanbunError} LCOV_FILE_NOT_FOUND, INVALID_LCOV, INVALID_COVERAGE_JSON
    *
    * @public
    */
@@ -172,7 +172,7 @@ export default class Istanbun {
    * is watching. A cycle that reads back what the previous cycle wrote is skipped, which stops
    * that feedback loop without skipping a rerun that left the coverage unchanged.
    *
-   * @param {string[]} inputPaths Absolute paths to lcov files.
+   * @param {string[]} inputPaths Absolute paths to lcov or Istanbul json files.
    *
    * @private
    */
@@ -183,7 +183,7 @@ export default class Istanbun {
       return
     }
 
-    const coverageMap: CoverageMap = this.collector.collect(contents)
+    const coverageMap: CoverageMap = this.collector.collect(inputPaths, contents)
     const notes: string[] = this.createNotes(coverageMap)
     this.reportWriter.write(coverageMap, this.plan.reporters, notes)
     process.stdout.write(notes.map((note: string): string => `${note}\n`).join(''))
@@ -251,7 +251,7 @@ export default class Istanbun {
   /**
    * Read the content of every coverage file.
    *
-   * @param {string[]} inputPaths Absolute paths to lcov files.
+   * @param {string[]} inputPaths Absolute paths to lcov or Istanbul json files.
    *
    * @private
    */

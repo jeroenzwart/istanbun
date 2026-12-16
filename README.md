@@ -36,6 +36,7 @@ bunx istanbun test/unit --bail                      # non-istanbun arguments go 
 bunx istanbun --reporter html -- --bail             # everything after -- goes to bun test
 bunx istanbun --lcov coverage/lcov.info --reporter json   # convert an existing lcov file
 bunx istanbun --lcov shard-1.info --lcov shard-2.info     # merge several lcov files into one report
+bunx istanbun --lcov coverage/coverage-final.json         # Istanbul json files work too
 bunx istanbun --reporter ./reporters/markdown.ts          # a custom reporter module
 bunx istanbun --watch --reporter html               # re-render after every bun test rerun
 bunx istanbun --reporter html --open                # open the html report when it is written
@@ -48,7 +49,7 @@ bunx istanbun --reporter markdown                   # coverage/coverage.md, for 
 | -------------------------------- | ---------- | -------------------------------------------------------- |
 | `--reporter <name>` (repeatable) | `text`     | Reporter name, package name or module path               |
 | `--output-dir <path>`            | `coverage` | Directory for file-based reporters                       |
-| `--lcov <path>` (repeatable)     | –          | Merge these lcov files instead of running `bun test`     |
+| `--lcov <path>` (repeatable)     | –          | Merge these coverage files instead of running `bun test` |
 | `--all <glob>` (repeatable)      | –          | Also report matching source files no test loaded, at 0%  |
 | `--changed-since <ref>`          | –          | Also report the coverage of the lines changed since then |
 | `--open`                         | off        | Open the html report when it is written                  |
@@ -111,6 +112,11 @@ browser, once per run. Where nothing can open it, as in CI, istanbun prints a wa
 A repeated `--lcov` merges the files into one report: hit counts of the same source line are
 added up. Use it for sharded CI jobs. The `SF` paths in every file are resolved against the
 working directory, so all files must come from runs in the same directory.
+
+A path that ends in `.json` is read as an Istanbul coverage file, the `coverage-final.json`
+the `json` reporter writes, and merged with the rest. A json file from another tool counts
+statements where lcov counts lines. When such a file and an lcov file cover the same source
+file, the total holds both, so pass one of the two per source file.
 
 ### Thresholds
 
