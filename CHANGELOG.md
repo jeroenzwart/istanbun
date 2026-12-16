@@ -2,6 +2,31 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.2.0](https://github.com/jeroenzwart/istanbun/releases/tag/v1.2.0) (2026-12-16)
+
+### Features
+
+- **coverage:** add --all for files no test loaded ([7df2b45](https://github.com/jeroenzwart/istanbun/commit/7df2b4532a4ef14f6f7faf2b9ec950079a04339c))
+- **cli:** add --open to show the html report ([a4b2b73](https://github.com/jeroenzwart/istanbun/commit/a4b2b732f6b5088f7085a772dbe1c688646ec441))
+- **report:** add a markdown reporter ([ecd3106](https://github.com/jeroenzwart/istanbun/commit/ecd3106bb2057662a946180d1db444bfeb3ed541))
+- **report:** make the watermarks configurable ([f3fddc9](https://github.com/jeroenzwart/istanbun/commit/f3fddc955113d0d2c9c619657d0e93641d9cfecf))
+- **coverage:** count functions from Bun's function totals ([ce84422](https://github.com/jeroenzwart/istanbun/commit/ce8442274e9279e573c68eb9384d4c805c0a47f0))
+
+### Documentation
+
+- **readme:** add a report screenshot and CI recipes ([82118ad](https://github.com/jeroenzwart/istanbun/commit/82118add3362a8652594b45b0bcee0f1dc6c9497))
+
+### Tests
+
+- **cli:** make the failing .env check independent of the platform ([aa07d73](https://github.com/jeroenzwart/istanbun/commit/aa07d73360188ef0825d94508df6890a4847c348))
+
+### Build System
+
+- **package:** add keywords, homepage and bugs for the npm page ([537eef7](https://github.com/jeroenzwart/istanbun/commit/537eef781716eeb93ff4bbc4d14768ea2ba4b832))
+
+### Continuous Integration
+
+- **checks:** test Linux in Docker locally instead of macOS in CI ([5c5ed58](https://github.com/jeroenzwart/istanbun/commit/5c5ed58809ee8f88c2d6729d394c74a03d20a114))
 ## [1.1.0](https://github.com/jeroenzwart/istanbun/releases/tag/v1.1.0) (2026-12-16)
 
 ### Features
