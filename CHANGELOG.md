@@ -2,6 +2,43 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.3.0](https://github.com/jeroenzwart/istanbun/releases/tag/v1.3.0) (2026-12-17)
+
+### Features
+
+- **coverage:** hint when a threshold can be raised ([812d76a](https://github.com/jeroenzwart/istanbun/commit/812d76ae885c4f24c6cd620975a7d4993a23fd3d))
+- **coverage:** resolve lcov paths against the package that wrote them ([e7fce57](https://github.com/jeroenzwart/istanbun/commit/e7fce57ed3f02dda0e51b8f9dd78c7fcdf54f0ac))
+- **coverage:** honour c8 and istanbul ignore comments ([7da9544](https://github.com/jeroenzwart/istanbun/commit/7da954459e951b7af09cee6a2ffe1fc6ceaeeee6))
+- **coverage:** add --include to limit the report ([1437cad](https://github.com/jeroenzwart/istanbun/commit/1437cad394773b61c4302af73552108894495b4c))
+- **report:** compare the markdown total with a base summary ([101dc4b](https://github.com/jeroenzwart/istanbun/commit/101dc4b30b54fb5d90b83cd1431e13e69dcd8e92))
+- **cli:** accept Istanbul json files in --lcov ([627e822](https://github.com/jeroenzwart/istanbun/commit/627e822d3293c308c77f4219946ee61d7e5f4fa8))
+- **coverage:** add --changed-since for patch coverage ([d73552d](https://github.com/jeroenzwart/istanbun/commit/d73552d949f24deca0bcc32590540ed5417804d7))
+- **coverage:** add thresholds with a clear failure message ([80eb9a4](https://github.com/jeroenzwart/istanbun/commit/80eb9a41d43f44fd71b25e12a0d4d6d59b81ffe2))
+
+### Bug Fixes
+
+- **coverage:** show 0% for a report without files ([7c38999](https://github.com/jeroenzwart/istanbun/commit/7c38999f9bd1ea153252c6abfe14445bdc125aa7))
+- **coverage:** drop changed lines of a diff header that is not read ([d95b77a](https://github.com/jeroenzwart/istanbun/commit/d95b77a9a0c0f13b6cdb98292cb826d04d609f54))
+- **config:** reject thresholds that are not a percentage ([f5339d4](https://github.com/jeroenzwart/istanbun/commit/f5339d4cf690e58936fe334cf0d46a349601bb3f))
+- **coverage:** do not add files from a json input as unloaded ([1a42999](https://github.com/jeroenzwart/istanbun/commit/1a42999fbc769c2ff7faa6f93d49d6b7c1d22289))
+
+### Code Refactoring
+
+- **coverage:** move building the coverage map to a collector ([81b3edd](https://github.com/jeroenzwart/istanbun/commit/81b3edd523e32fa8b9d06cf63f3c843ebc2ffd5b))
+
+### Documentation
+
+- **readme:** add a features overview and correct the new sections ([31ec1bb](https://github.com/jeroenzwart/istanbun/commit/31ec1bb5a2ed5afce240b1bcffd998ba3c9a000f))
+- add feature research report ([ef79667](https://github.com/jeroenzwart/istanbun/commit/ef796672295d3b74fb5435bf71a203a8c8873b95))
+- **readme:** add recipes for GitHub code coverage, comments and a badge ([9b67335](https://github.com/jeroenzwart/istanbun/commit/9b67335d79d2d796ea6fde48c46948a040978e4d))
+
+### Tests
+
+- **coverage:** do not sign the commits of the patch coverage spec ([62587fd](https://github.com/jeroenzwart/istanbun/commit/62587fd97ad84aa77965e17791fd4556b5378d17))
+
+### Chores
+
+- **release:** create the GitHub release with shipmark ([af7c924](https://github.com/jeroenzwart/istanbun/commit/af7c9249bf6a866baa9b5d9463c1b698c4603fcf))
 ## [1.2.0](https://github.com/jeroenzwart/istanbun/releases/tag/v1.2.0) (2026-12-16)
 
 ### Features
